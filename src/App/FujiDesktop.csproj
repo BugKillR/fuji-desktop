@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+    <!-- Windows Bluetooth. Pinned, so that every build uses the same one. -->
+    <WindowsSdkPackageVersion>10.0.19041.57</WindowsSdkPackageVersion>
+    <!-- Windows can't start a program whose path is over 260 characters, so keep the build folders short. -->
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>FujiDesktop.App</RootNamespace>
+    <AssemblyName>FujiDesktop</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.4.6</Version>
+    <AssemblyTitle>Fuji Desktop</AssemblyTitle>
+    <Product>Fuji Desktop</Product>
+    <ApplicationIcon>FujiDesktop.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Fonts\Geist-Regular.ttf" />
+    <None Include="..\..\THIRD-PARTY.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="FujiDesktop.Tests" />
+    <ProjectReference Include="..\Core\FujiDesktop.Core.csproj" />
+  </ItemGroup>
+</Project>

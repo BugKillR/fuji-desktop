@@ -1,0 +1,271 @@
+<Window x:Class="FujiDesktop.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:FujiDesktop.App"
+        Title="Fuji Desktop" Width="1440" Height="880" MinWidth="860" MinHeight="560"
+        Background="{StaticResource Page}" Foreground="{StaticResource Ink}" FontFamily="{StaticResource Geist}" FontSize="13"
+        UseLayoutRounding="True" WindowStartupLocation="CenterScreen" SizeChanged="OnWindowResized">
+  <Window.Resources>
+    <DataTemplate DataType="{x:Type local:DayHeading}">
+      <DockPanel Margin="9,18,0,6" LastChildFill="False">
+        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <Button Style="{StaticResource Ghost}" Content="Select day" Margin="8,0,0,0" Click="OnSelectDay" Focusable="False"/>
+        <Button Style="{StaticResource Ghost}" Content="Unselect day" IsEnabled="{Binding HasSelection, Mode=OneWay}" Click="OnUnselectDay" Focusable="False"/>
+      </DockPanel>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type local:OlderRow}">
+      <Button Content="{Binding Text}" IsEnabled="{Binding CanAsk}" HorizontalAlignment="Left" Margin="9,14,0,28" Click="OnShowOlder"/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type local:Strip}">
+      <ItemsControl ItemsSource="{Binding Shots}" Focusable="False">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate><local:FrameView/></DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DataTemplate>
+  </Window.Resources>
+
+  <DockPanel>
+    <!-- Side bar. Narrow windows only show its icons. -->
+    <Border x:Name="SideBar" DockPanel.Dock="Left" Width="248" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <DockPanel LastChildFill="False">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="14,12,0,24">
+          <Image Source="{StaticResource SmallLogo}" Width="34" Height="34"/>
+          <StackPanel x:Name="Brand" Margin="11,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="Fuji Desktop" FontSize="14" FontWeight="SemiBold"/>
+            <TextBlock Text="Photo import" FontSize="12" Foreground="{StaticResource Faint}"/>
+          </StackPanel>
+        </StackPanel>
+
+        <Grid x:Name="Filters" DockPanel.Dock="Top" Margin="12,0,11,0" Visibility="Collapsed">
+          <Border x:Name="NavPill" Height="38" VerticalAlignment="Top" CornerRadius="6" Background="{StaticResource Control}">
+            <Border.RenderTransform><TranslateTransform x:Name="NavPillAt"/></Border.RenderTransform>
+          </Border>
+          <StackPanel>
+            <RadioButton x:Name="ShowAll" Style="{StaticResource Nav}" Tag="{StaticResource GridIcon}" Content="All shots" IsChecked="True" Checked="OnFilter"/>
+            <RadioButton x:Name="ShowNew" Style="{StaticResource Nav}" Tag="{StaticResource ImportIcon}" Checked="OnFilter" AutomationProperties.Name="Not imported">
+              <DockPanel>
+                <Border x:Name="NewBadge" DockPanel.Dock="Right" Background="{StaticResource Control}" BorderBrush="{StaticResource StrongLine}" BorderThickness="1"
+                        CornerRadius="9" Padding="7,1" VerticalAlignment="Center">
+                  <TextBlock x:Name="NewCount" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Quiet}"/>
+                </Border>
+                <TextBlock Text="Not imported" VerticalAlignment="Center"/>
+              </DockPanel>
+            </RadioButton>
+          </StackPanel>
+        </Grid>
+
+        <StackPanel DockPanel.Dock="Top" Margin="12,0,11,0">
+          <Button x:Name="CameraButton" Style="{StaticResource NavButton}" Tag="{StaticResource CameraIcon}" Content="Show camera" Click="OnShowCamera" Visibility="Collapsed"/>
+          <Button x:Name="WirelessButton" Style="{StaticResource NavButton}" Tag="{StaticResource WifiIcon}" Content="Connect wirelessly" Click="OnWireless" Visibility="Collapsed"/>
+          <Button x:Name="FolderButton" Style="{StaticResource NavButton}" Tag="{StaticResource FolderIcon}" Content="Open folder or SD card" Click="OnOpenFolder"/>
+        </StackPanel>
+
+        <Border x:Name="DestinationCard" DockPanel.Dock="Bottom" Margin="12" Padding="14,10,8,12" CornerRadius="6"
+                Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+          <StackPanel>
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Change" Click="OnChangeDestination"
+                      AutomationProperties.Name="Change where photos are saved"/>
+              <TextBlock Text="Photos are saved to" FontSize="12" Foreground="{StaticResource Quiet}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBlock x:Name="DestinationText" FontSize="13" Margin="0,2,6,0" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="In a folder for each day" FontSize="12" Foreground="{StaticResource Faint}" Margin="0,3,6,0"/>
+          </StackPanel>
+        </Border>
+
+        <!-- What is being imported now, and what comes next -->
+        <Border x:Name="QueueCard" DockPanel.Dock="Bottom" Margin="12,0" Padding="14,10,14,12" CornerRadius="6" Visibility="Collapsed"
+                Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" AutomationProperties.Name="Import queue">
+          <StackPanel>
+            <DockPanel>
+              <TextBlock x:Name="QueuePercent" DockPanel.Dock="Right" FontSize="20" FontWeight="SemiBold"/>
+              <TextBlock x:Name="QueueTitle" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
+            <ProgressBar x:Name="QueueMeter" Margin="0,7,0,0" AutomationProperties.Name="Whole import"/>
+            <TextBlock x:Name="QueueTime" FontSize="12" Foreground="{StaticResource Quiet}" Margin="0,7,0,0" TextTrimming="CharacterEllipsis"/>
+            <Border BorderBrush="{StaticResource StrongLine}" BorderThickness="0,1,0,0" Margin="0,11,0,0" Padding="0,9,0,0">
+              <DockPanel>
+                <TextBlock x:Name="QueueFilePercent" DockPanel.Dock="Right" FontSize="12.5"/>
+                <TextBlock x:Name="QueueFile" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+            </Border>
+            <ItemsControl x:Name="QueueNext" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,5,0,0">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" FontSize="12" Foreground="{StaticResource Faint}"/>
+                    <TextBlock Text="{Binding Name}" FontSize="12.5" Foreground="{StaticResource Quiet}" TextTrimming="CharacterEllipsis"/>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="QueueMore" FontSize="12" Foreground="{StaticResource Faint}" Margin="0,7,0,0"/>
+          </StackPanel>
+        </Border>
+      </DockPanel>
+    </Border>
+
+    <!-- The chosen shot -->
+    <Border x:Name="InfoPanel" DockPanel.Dock="Right" Width="320" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Visibility="Collapsed">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <!-- A fixed width, so the scroll bar never changes the picture's 3:2 shape -->
+        <StackPanel Width="273" HorizontalAlignment="Left" Margin="23,16,0,24">
+          <Grid Height="182" Background="Black">
+            <Grid.Clip><RectangleGeometry Rect="0,0,273,182" RadiusX="6" RadiusY="6"/></Grid.Clip>
+            <Image x:Name="InfoPicture" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+          </Grid>
+          <DockPanel Margin="0,14,-10,0">
+            <Button x:Name="LargeButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="View large" Click="OnViewLarge"/>
+            <TextBlock x:Name="InfoName" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          </DockPanel>
+          <TextBlock x:Name="InfoTaken" Foreground="{StaticResource Quiet}" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="19"/>
+          <TextBlock x:Name="InfoExposure" Margin="0,8,0,0" TextWrapping="Wrap"/>
+          <TextBlock x:Name="InfoLens" Foreground="{StaticResource Quiet}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+          <Border x:Name="RecipePanel" Margin="0,20,0,0" CornerRadius="6" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+            <StackPanel>
+              <StackPanel Margin="16,13,16,12">
+                <TextBlock Text="Film simulation" FontSize="12" Foreground="{StaticResource Quiet}"/>
+                <TextBlock x:Name="RecipeFilm" FontSize="20" FontWeight="SemiBold" Margin="0,2,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+              <ItemsControl x:Name="RecipeLines" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,8">
+                      <DockPanel>
+                        <TextBlock Text="{Binding Label}" Foreground="{StaticResource Quiet}" Margin="0,0,12,0"/>
+                        <TextBlock Text="{Binding Value}" TextAlignment="Right" TextWrapping="Wrap"/>
+                      </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="12">
+                <Button x:Name="CopyButton" Content="Copy recipe" Click="OnCopyRecipe"/>
+              </Border>
+            </StackPanel>
+          </Border>
+          <TextBlock x:Name="InfoNote" Foreground="{StaticResource Quiet}" Margin="0,16,0,0" TextWrapping="Wrap" LineHeight="19"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <Grid>
+      <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="28,12,24,12" LastChildFill="True">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+            <Button x:Name="SelectNewButton" Style="{StaticResource Ghost}" MinHeight="34" Content="Select all not imported" Click="OnSelectNew" Visibility="Collapsed"/>
+            <Button x:Name="ReloadButton" Content="Reload" Margin="8,0,0,0" Click="OnReload" Visibility="Collapsed"/>
+            <Button x:Name="DisconnectButton" Content="Disconnect" Margin="8,0,0,0" Click="OnDisconnect" Visibility="Collapsed"/>
+          </StackPanel>
+          <StackPanel>
+            <TextBlock x:Name="SourceTitle" Text="No camera connected" FontSize="26" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="SourceDetail" FontSize="14" Foreground="{StaticResource Quiet}" Margin="0,3,16,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+          </StackPanel>
+        </DockPanel>
+
+        <Border x:Name="ImportBar" DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0"
+                Padding="28,12,24,12" MinHeight="63" Visibility="Collapsed">
+          <Grid>
+            <DockPanel x:Name="ChoosePanel">
+              <Button x:Name="ImportButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Import" IsEnabled="False" Click="OnImport"/>
+              <StackPanel x:Name="PairPanel" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,16,0">
+                <TextBlock x:Name="PairLabel" Text="From JPEG + RAW pairs" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{StaticResource Quiet}"/>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="2">
+                  <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="PairBoth" Style="{StaticResource Segment}" Content="Both" Tag="Both" Checked="OnPairChoice"/>
+                    <RadioButton x:Name="PairJpeg" Style="{StaticResource Segment}" Content="JPEG" Tag="JpegOnly" Checked="OnPairChoice"/>
+                    <RadioButton x:Name="PairRaw" Style="{StaticResource Segment}" Content="RAW" Tag="RawOnly" Checked="OnPairChoice"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+              <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Clear" Click="OnClear" VerticalAlignment="Center"
+                      AutomationProperties.Name="Clear selection"/>
+              <TextBlock x:Name="SelectionText" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+            <DockPanel x:Name="ProgressPanel" Visibility="Collapsed">
+              <Button x:Name="ProgressButton" DockPanel.Dock="Right" Content="Stop" Margin="8,0,0,0" MinWidth="76" VerticalAlignment="Center" Click="OnProgressButton"/>
+              <Button x:Name="OpenImportedButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" MinHeight="34" Content="Open folder" Margin="16,0,0,0" VerticalAlignment="Center" Click="OnOpenImported" Visibility="Collapsed"/>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                <DockPanel>
+                  <TextBlock x:Name="ProgressPercent" DockPanel.Dock="Right" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0"/>
+                  <TextBlock x:Name="ProgressText" FontSize="14" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                </DockPanel>
+                <ProgressBar x:Name="ProgressMeter" Margin="0,8,0,0" AutomationProperties.Name="Import progress"/>
+              </StackPanel>
+            </DockPanel>
+          </Grid>
+        </Border>
+
+        <Grid>
+          <DockPanel x:Name="SheetPanel" Visibility="Collapsed">
+            <Grid>
+              <ItemsControl x:Name="Sheet" Focusable="True" FocusVisualStyle="{x:Null}" Padding="19,0,4,0" AutomationProperties.Name="Shots"
+                            VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                            VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.CacheLength="0.5" VirtualizingPanel.CacheLengthUnit="Page"
+                            SizeChanged="OnSheetResized">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.Template>
+                  <ControlTemplate TargetType="ItemsControl">
+                    <ScrollViewer x:Name="Scroller" CanContentScroll="True" VerticalScrollBarVisibility="Auto"
+                                  Focusable="False" Padding="{TemplateBinding Padding}">
+                      <ItemsPresenter/>
+                    </ScrollViewer>
+                  </ControlTemplate>
+                </ItemsControl.Template>
+              </ItemsControl>
+              <TextBlock x:Name="NothingText" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         FontSize="14" LineHeight="21" Foreground="{StaticResource Quiet}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420"/>
+            </Grid>
+          </DockPanel>
+
+          <StackPanel x:Name="Welcome" VerticalAlignment="Center" HorizontalAlignment="Center" Width="480" Margin="24,0,24,60">
+            <StackPanel.RenderTransform><TranslateTransform/></StackPanel.RenderTransform>
+            <Image x:Name="WelcomeLogo" Source="{StaticResource Logo}" Width="104" Height="104" HorizontalAlignment="Left" Margin="-4,0,0,18"/>
+            <TextBlock x:Name="WelcomeTitle" Text="Connect your camera" FontSize="32" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock x:Name="WelcomeText" Margin="0,12,0,0" FontSize="14.5" LineHeight="23" Foreground="#A8A8A8" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource StrongLine}" BorderThickness="1" CornerRadius="6" HorizontalAlignment="Left"
+                    Margin="0,20,0,0" Padding="28,12" Visibility="{Binding Visibility, ElementName=WelcomeCode}">
+              <TextBlock x:Name="WelcomeCode" FontSize="48" FontWeight="SemiBold" Foreground="White" AutomationProperties.LiveSetting="Assertive" Visibility="Collapsed"/>
+            </Border>
+            <StackPanel Orientation="Horizontal" Margin="0,26,0,0">
+              <Button x:Name="FirstButton" Style="{StaticResource Primary}" Margin="0,0,8,0" Click="OnPageButton" Visibility="Collapsed"/>
+              <Button x:Name="SecondButton" FontSize="14" MinHeight="38" Padding="18,0" Margin="0,0,8,0" Click="OnPageButton" Visibility="Collapsed"/>
+              <Button x:Name="ThirdButton" Style="{StaticResource Ghost}" FontSize="14" MinHeight="38" Padding="14,0" Click="OnPageButton" Visibility="Collapsed"/>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </DockPanel>
+
+      <Grid x:Name="Large" Background="Black" Visibility="Collapsed">
+        <Grid x:Name="LargeStage" Background="Transparent" ClipToBounds="True" Margin="0,0,0,60" SizeChanged="OnStageResized"
+              MouseLeftButtonDown="OnStageDown" MouseMove="OnStageMove" MouseLeftButtonUp="OnStageUp" LostMouseCapture="OnStageLost" MouseWheel="OnStageWheel">
+          <Grid>
+            <Grid.RenderTransform><TranslateTransform x:Name="LargeAt"/></Grid.RenderTransform>
+            <Image x:Name="LargeBefore" Style="{StaticResource LargeImage}"><Image.RenderTransform><TranslateTransform x:Name="LargeBeforeAt"/></Image.RenderTransform></Image>
+            <Image x:Name="LargeAfter" Style="{StaticResource LargeImage}"><Image.RenderTransform><TranslateTransform x:Name="LargeAfterAt"/></Image.RenderTransform></Image>
+            <Image x:Name="LargePicture" Style="{StaticResource LargeImage}">
+              <Image.RenderTransform><TransformGroup><ScaleTransform x:Name="LargeSize"/><TranslateTransform x:Name="LargeSpot"/></TransformGroup></Image.RenderTransform>
+            </Image>
+          </Grid>
+          <Button x:Name="PreviousButton" Style="{StaticResource Round}" Tag="{StaticResource LeftIcon}" HorizontalAlignment="Left" Margin="16,0" Click="OnPrevious" AutomationProperties.Name="Previous shot"/>
+          <Button x:Name="NextButton" Style="{StaticResource Round}" Tag="{StaticResource RightIcon}" HorizontalAlignment="Right" Margin="16,0" Click="OnNext" AutomationProperties.Name="Next shot"/>
+          <Button x:Name="CloseLargeButton" Style="{StaticResource Round}" Tag="{StaticResource CloseIcon}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="16" Click="OnCloseLarge" ToolTip="Close (Esc)" AutomationProperties.Name="Close preview"/>
+          <Button x:Name="PlayButton" Style="{StaticResource Round}" Tag="{StaticResource PlayIcon}" Width="72" Height="72" Padding="23" Visibility="Collapsed" Click="OnPlay" AutomationProperties.Name="Play"/>
+          <Border x:Name="FilmBar" MouseLeftButtonDown="OnFilmBarDown" VerticalAlignment="Bottom" Margin="24,0,24,12" MaxWidth="640" Padding="6,4,16,4" CornerRadius="6" Visibility="Collapsed"
+                  Background="{StaticResource Raised}" BorderBrush="{StaticResource StrongLine}" BorderThickness="1">
+            <DockPanel>
+              <Button x:Name="FilmButton" Style="{StaticResource Round}" Tag="{StaticResource PlayIcon}" Width="32" Height="32" Padding="8" Background="Transparent" BorderThickness="0" Click="OnPlay"/>
+              <TextBlock x:Name="FilmTime" DockPanel.Dock="Right" MinWidth="76" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Quiet}"/>
+              <Slider x:Name="FilmSlider" Style="{StaticResource Seek}" Margin="8,0,4,0" VerticalAlignment="Center" ValueChanged="OnFilmPlace" AutomationProperties.Name="Place in the video"/>
+            </DockPanel>
+          </Border>
+        </Grid>
+        <DockPanel VerticalAlignment="Bottom" Margin="28,0,24,13">
+          <Button x:Name="LargeSelectButton" DockPanel.Dock="Right" Content="Select" Margin="16,0,0,0" Click="OnLargeSelect"/>
+          <TextBlock x:Name="LargeText" FontSize="14" Foreground="{StaticResource Quiet}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+      </Grid>
+
+    </Grid>
+  </DockPanel>
+</Window>
