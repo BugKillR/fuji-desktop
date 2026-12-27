@@ -22,22 +22,31 @@ Fuji Desktop is not made, approved or supported by Fujifilm.
 
 You need a 64-bit PC with Windows 11. Windows 10 (version 2004 or later) should work too, but hasn't been tried.
 
-1. Install the **.NET 11 Desktop Runtime (x64)** from [Microsoft's site](https://dotnet.microsoft.com/download/dotnet/11.0),
-   or with this command:
+1. Download **[FujiDesktopSetup.exe](../../releases/latest/download/FujiDesktopSetup.exe)**, about 69 MB.
+2. Open it and choose **Install**. It doesn't need an administrator, and everything the app runs on is included.
+3. Open **Fuji Desktop** from the desktop or the Start menu.
 
-   ```powershell
-   winget install Microsoft.DotNet.DesktopRuntime.11
-   ```
+![The setup, with one button to install](docs/setup.png)
 
-2. Download **FujiDesktop.exe** from the [latest release](../../releases/latest) and put it anywhere, such as your desktop.
-3. Open it. There is no installer.
-
-The app isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this
+The setup isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this
 page, choose **More info**, then **Run anyway**. You can also [build it yourself](#build-it-yourself).
 
 To play videos from newer cameras, Windows also needs Microsoft's *HEVC Video Extensions* from the Microsoft Store.
 
-To remove the app, delete the exe and the folder `%LOCALAPPDATA%\FujiDesktop`.
+**To update,** open the setup of a [newer version](../../releases/latest). Your settings and import history stay.
+
+**To remove the app,** open Windows' **Settings > Apps > Installed apps**. Your photos and videos stay.
+
+### Without installing
+
+**FujiDesktop.exe** in the [latest release](../../releases/latest) is the app alone, in one file of 26 MB that you can put anywhere. It
+needs the .NET 11 Desktop Runtime (x64) from [Microsoft's site](https://dotnet.microsoft.com/download/dotnet/11.0) or from this command:
+
+```powershell
+winget install Microsoft.DotNet.DesktopRuntime.11
+```
+
+To remove it, delete the exe and the folder `%LOCALAPPDATA%\FujiDesktop`.
 
 ## Connect by cable
 
@@ -124,7 +133,13 @@ You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0).
 dotnet publish src/App/FujiDesktop.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o dist
 ```
 
-The app is then in `dist\FujiDesktop.exe`.
+The app is then in `dist\FujiDesktop.exe`. To make the setup, which takes a minute or two:
+
+```powershell
+dotnet msbuild src/Setup/Package.proj
+```
+
+The setup is then in `dist\FujiDesktopSetup.exe`.
 
 To run the tests, name a group and an empty folder for their pictures:
 
@@ -132,19 +147,21 @@ To run the tests, name a group and an empty folder for their pictures:
 dotnet run --project tests -- unit out
 ```
 
-The groups are `unit`, `ui`, `large-ui`, `wireless` and `wireless-ui`. They need no camera. There is also `radios`, which briefly
+The groups are `unit`, `ui`, `large-ui`, `wireless`, `wireless-ui` and `setup`. They need no camera. There is also `radios`, which briefly
 uses the PC's own Bluetooth and Wi-Fi.
 
 | Folder | What is in it |
 | --- | --- |
 | `src/Core` | Talking to cameras, reading photo details, importing |
 | `src/App` | The window |
+| `src/Setup` | Installing, updating and removing |
 | `tests` | The tests, with a make-believe camera |
 
 ## Credits
 
 The typeface is [Geist](https://github.com/vercel/geist-font) and the icons are from [Lucide](https://lucide.dev). Their
-licenses are in [THIRD-PARTY.txt](THIRD-PARTY.txt). The landscapes in the pictures above are drawn by the tests.
+licenses are in [THIRD-PARTY.txt](THIRD-PARTY.txt). The setup brings .NET along, with its licenses beside it. The landscapes
+in the pictures above are drawn by the tests.
 
 Fujifilm doesn't publish how the wireless connection works. This app builds on what these projects found out, all under
 the MIT license: [fujikit](https://github.com/maam00/fujikit), [libfuji](https://github.com/petabyt/libfuji) and

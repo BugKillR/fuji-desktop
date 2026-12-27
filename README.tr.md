@@ -23,23 +23,33 @@ Fuji Desktop, Fujifilm tarafından yapılmadı, onaylanmadı ve desteklenmiyor. 
 
 Windows 11 yüklü 64 bit bir bilgisayar gerekir. Windows 10'da (sürüm 2004 ve sonrası) da çalışması beklenir ama denenmedi.
 
-1. **.NET 11 Desktop Runtime (x64)** kurun. [Microsoft'un sitesinden](https://dotnet.microsoft.com/download/dotnet/11.0)
-   indirebilir ya da şu komutu kullanabilirsiniz:
+1. **[FujiDesktopSetup.exe](../../releases/latest/download/FujiDesktopSetup.exe)** dosyasını indirin, yaklaşık 69 MB.
+2. Dosyayı açıp **Install** düğmesine basın. Yönetici izni gerekmez, uygulamanın ihtiyaç duyduğu her şey içindedir.
+3. **Fuji Desktop**'ı masaüstünden ya da Başlat menüsünden açın.
 
-   ```powershell
-   winget install Microsoft.DotNet.DesktopRuntime.11
-   ```
+![Tek düğmeyle kuran kurulum penceresi](docs/setup.png)
 
-2. [Son sürümden](../../releases/latest) **FujiDesktop.exe** dosyasını indirip istediğiniz yere, örneğin masaüstüne koyun.
-3. Dosyayı açın. Ayrıca bir kurulum yoktur.
-
-Uygulama imzalı olmadığı için Windows ilk açılışta "Windows kişisel bilgisayarınızı korudu" uyarısını gösterebilir. Dosyayı
+Kurulum imzalı olmadığı için Windows ilk açılışta "Windows kişisel bilgisayarınızı korudu" uyarısını gösterebilir. Dosyayı
 bu sayfadan indirdiyseniz **Ek bilgi**'yi, ardından **Yine de çalıştır**'ı seçin. İsterseniz uygulamayı
 [kendiniz de derleyebilirsiniz](#kendiniz-derleyin).
 
 Yeni kameraların videolarını oynatmak için Windows'a Microsoft Store'daki *HEVC Video Uzantıları* da gerekir.
 
-Uygulamayı kaldırmak için exe dosyasını ve `%LOCALAPPDATA%\FujiDesktop` klasörünü silin.
+**Güncellemek için** [yeni sürümün](../../releases/latest) kurulumunu açın. Ayarlarınız ve aktarma geçmişiniz kalır.
+
+**Kaldırmak için** Windows'ta **Ayarlar > Uygulamalar > Yüklü uygulamalar** sayfasını açın. Fotoğraf ve videolarınız kalır.
+
+### Kurmadan kullanma
+
+[Son sürümdeki](../../releases/latest) **FujiDesktop.exe**, uygulamanın istediğiniz yere koyabileceğiniz 26 MB'lık tek dosyalık
+hâlidir. Bunun için .NET 11 Desktop Runtime (x64) gerekir; [Microsoft'un sitesinden](https://dotnet.microsoft.com/download/dotnet/11.0)
+ya da şu komutla kurabilirsiniz:
+
+```powershell
+winget install Microsoft.DotNet.DesktopRuntime.11
+```
+
+Bunu kaldırmak için exe dosyasını ve `%LOCALAPPDATA%\FujiDesktop` klasörünü silin.
 
 ## Kabloyla bağlanma
 
@@ -127,7 +137,13 @@ bir issue açıp nasıl gittiğini yazın.
 dotnet publish src/App/FujiDesktop.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o dist
 ```
 
-Uygulama `dist\FujiDesktop.exe` olarak oluşur. Testler ve kaynak klasörleri [İngilizce sayfada](README.md#build-it-yourself)
+Uygulama `dist\FujiDesktop.exe` olarak oluşur. Kurulum dosyası içinse şu komut var, bir iki dakika sürer:
+
+```powershell
+dotnet msbuild src/Setup/Package.proj
+```
+
+Kurulum `dist\FujiDesktopSetup.exe` olarak oluşur. Testler ve kaynak klasörleri [İngilizce sayfada](README.md#build-it-yourself)
 anlatılıyor.
 
 ## Lisans

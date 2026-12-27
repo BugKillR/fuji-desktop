@@ -1,6 +1,4 @@
-using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
@@ -12,19 +10,6 @@ public partial class MainWindow
     private const double WideSideBar = 248, NarrowSideBar = 64, NarrowBelow = 1100;
 
     private static readonly IEasingFunction Settle = new QuinticEase { EasingMode = EasingMode.EaseOut };
-
-    /// <summary>Paints Windows' title bar in the page's black. The app's name is in the side bar, so it isn't repeated above.</summary>
-    private static void BlendTitleBar(IntPtr window)
-    {
-        const int darkMode = 20, borderColor = 34, captionColor = 35, nonClient = 1;
-        int on = 1, page = 0x000A0A0A, line = 0x002E2E2E;
-        // Versions of Windows that don't know these simply keep their own title bar.
-        _ = DwmSetWindowAttribute(window, darkMode, ref on, sizeof(int));
-        _ = DwmSetWindowAttribute(window, captionColor, ref page, sizeof(int));
-        _ = DwmSetWindowAttribute(window, borderColor, ref line, sizeof(int));
-        var hideNameAndIcon = new ThemeOptions { Flags = 3, Mask = 3 };
-        _ = SetWindowThemeAttribute(window, nonClient, ref hideNameAndIcon, (uint)Marshal.SizeOf<ThemeOptions>());
-    }
 
     private void OnWindowResized(object sender, SizeChangedEventArgs e)
     {
@@ -53,10 +38,4 @@ public partial class MainWindow
 
     private static void Glide(Animatable target, DependencyProperty property, double? from, double to, int milliseconds) =>
         target.BeginAnimation(property, new DoubleAnimation { From = from, To = to, EasingFunction = Settle, Duration = TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation ? milliseconds : 0) });
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct ThemeOptions { public uint Flags, Mask; }
-
-    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
-    [DllImport("uxtheme.dll")] private static extern int SetWindowThemeAttribute(IntPtr window, int kind, ref ThemeOptions options, uint size);
 }

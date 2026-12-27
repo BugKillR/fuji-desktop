@@ -13,9 +13,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.4.6</Version>
     <AssemblyTitle>Fuji Desktop</AssemblyTitle>
-    <Product>Fuji Desktop</Product>
     <ApplicationIcon>FujiDesktop.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
@@ -25,4 +23,16 @@
     <InternalsVisibleTo Include="FujiDesktop.Tests" />
     <ProjectReference Include="..\Core\FujiDesktop.Core.csproj" />
   </ItemGroup>
+  <!-- The setup brings .NET along, and with it its licenses. -->
+  <Target Name="AddLicenses" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <_DotNetFolder Include="@(ResolvedRuntimePack->'%(PackageDirectory)')" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+    </ItemGroup>
+    <PropertyGroup><_DotNetFolder>@(_DotNetFolder)</_DotNetFolder></PropertyGroup>
+    <ItemGroup>
+      <ResolvedFileToPublish Include="..\..\LICENSE" RelativePath="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(_DotNetFolder)\LICENSE.TXT" RelativePath="dotnet-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(_DotNetFolder)\THIRD-PARTY-NOTICES.TXT" RelativePath="dotnet-THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>
