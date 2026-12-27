@@ -1,0 +1,20 @@
+<Project DefaultTargets="Package">
+  <!--
+    dotnet msbuild src/Setup/Package.proj
+    makes dist\FujiDesktopSetup.exe, one file with the app and the .NET it runs on.
+  -->
+  <PropertyGroup>
+    <Out Condition="'$(Out)' == ''">$(MSBuildThisFileDirectory)..\..\dist\</Out>
+    <Work>$(MSBuildThisFileDirectory)obj\package\</Work>
+    <Build>-c Release -v q --nologo</Build>
+  </PropertyGroup>
+  <Target Name="Package">
+    <RemoveDir Directories="$(Work)" />
+    <Exec Command="dotnet publish &quot;$(MSBuildThisFileDirectory)..\App\FujiDesktop.csproj&quot; $(Build) -r win-x64 --self-contained true -p:DebugType=none -o &quot;$(Work)app&quot;" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)Setup.csproj&quot; $(Build) -p:DebugType=none" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)bin\Release\FujiDesktopSetup.exe" DestinationFiles="$(Work)app\Uninstall.exe" />
+    <ZipDirectory SourceDirectory="$(Work)app" DestinationFile="$(Work)app.zip" CompressionLevel="SmallestSize" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)Setup.csproj&quot; $(Build) -p:DebugType=none &quot;-p:Package=$(Work)app.zip&quot;" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)bin\Release\full\FujiDesktopSetup.exe" DestinationFolder="$(Out)" />
+  </Target>
+</Project>

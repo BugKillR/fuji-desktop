@@ -56,3 +56,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+==== .NET ====
+
+The setup includes .NET, made by Microsoft and the .NET Foundation and its contributors, unchanged. Its license and the
+notices for its own parts are in dotnet-LICENSE.txt and dotnet-THIRD-PARTY-NOTICES.txt, in the folder the app is
+installed in.

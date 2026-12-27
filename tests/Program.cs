@@ -38,7 +38,8 @@ static partial class Program
             case "ui": Interface(work); break;
             case "wireless-ui": WirelessWindow(work); break;
             case "large-ui": LargeView(work); break;
-            default: Console.WriteLine("Choose unit, wireless, radios, ui, wireless-ui or large-ui."); return 2;
+            case "setup": SetupParts(work); SetupPages(work); break;
+            default: Console.WriteLine("Choose unit, wireless, radios, ui, wireless-ui, large-ui or setup."); return 2;
         }
         Console.WriteLine($"{args[0]}: {_passed} passed, {_failed} failed, {clock.Elapsed.TotalSeconds:0.0} s");
         return _failed == 0 ? 0 : 1;

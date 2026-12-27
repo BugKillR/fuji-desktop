@@ -12,6 +12,9 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The setup is a program for the .NET that comes with Windows, so its parts are built into the tests. -->
+    <Compile Include="..\src\Setup\*.cs" Exclude="..\src\Setup\App.xaml.cs" Link="Setup\%(Filename)%(Extension)" />
+    <Page Include="..\src\Setup\SetupWindow.xaml" Link="Setup\SetupWindow.xaml" />
     <ProjectReference Include="..\src\App\FujiDesktop.csproj" />
   </ItemGroup>
 </Project>

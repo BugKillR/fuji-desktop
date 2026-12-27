@@ -72,7 +72,7 @@ public partial class MainWindow : Window
         {
             var handle = new WindowInteropHelper(this).Handle;
             HwndSource.FromHwnd(handle)?.AddHook(OnWindowMessage);
-            BlendTitleBar(handle);
+            TitleBar.Blend(handle);
         };
         Loaded += async (_, _) => await CheckForCamera();
         _filmClock.Tick += (_, _) => ShowFilmTime();
