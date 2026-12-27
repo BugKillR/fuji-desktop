@@ -32,8 +32,7 @@ public partial class SetupWindow : Window
     {
         var installed = _installation.Installed;
         Option.Content = "Add a shortcut to the desktop";
-        // Someone who took the shortcut away doesn't get it back with an update.
-        Option.IsChecked = installed is null || _installation.IsOnDesktop;
+        Option.IsChecked = _installation.BelongsOnDesktop;
         if (!Environment.Is64BitOperatingSystem || Environment.OSVersion.Version < new Version(10, 0, 19041))
             Show("Fuji Desktop", "Fuji Desktop needs a 64-bit PC with Windows 10 version 2004 or later.", null, null, "Close");
         else if (installed is null)
@@ -51,14 +50,21 @@ public partial class SetupWindow : Window
         Show("Remove Fuji Desktop?", "Your photos and videos stay where they are.", "Remove", Remove, "Cancel", option: true);
     }
 
-    private async Task Install()
+    private Task Install()
     {
         var onDesktop = Option.IsChecked == true;
-        await Work("Installing", Install, () =>
+        var refused = false;
+        return Work("Installing", Install, () =>
         {
             _package!.Position = 0;
-            _installation.Install(_package, _version, onDesktop, done => Dispatcher.BeginInvoke(new Action(() => Bar.Value = done)));
-        }, () => Show("Fuji Desktop is ready", onDesktop ? "You'll find it on the desktop and in the Start menu." : "You'll find it in the Start menu.", "Open", Open, "Close"));
+            _installation.Install(_package, _version, done => Dispatcher.BeginInvoke(new Action(() => Bar.Value = done)));
+            // Protection against ransomware, for one, keeps unknown programs off the desktop. The app is installed all the same.
+            try { _installation.ShowOnDesktop(onDesktop); }
+            catch (Exception) { refused = onDesktop; }
+        }, () => Show("Fuji Desktop is ready",
+            refused ? "Windows didn't allow a shortcut on the desktop. You'll find the app in the Start menu."
+            : onDesktop ? "You'll find it on the desktop and in the Start menu." : "You'll find it in the Start menu.",
+            "Open Fuji Desktop", Open, "Close"));
     }
 
     private async Task Remove()
@@ -129,7 +135,7 @@ public partial class SetupWindow : Window
 
     private void OnSide(object sender, RoutedEventArgs e) => Close();
 
-    /// <summary>It takes seconds, and stopping halfway would leave the app broken.</summary>
+    /// <summary>Installing takes seconds, and stopping halfway would leave the app broken.</summary>
     protected override void OnClosing(CancelEventArgs e)
     {
         e.Cancel = _working;

@@ -5,6 +5,8 @@
 An unofficial Windows app for Fujifilm X and GFX cameras. See what is on the camera, look at photos and videos in
 full size, check the film simulation recipe of every shot, and import the ones you want, by USB cable or wirelessly.
 
+**[Download Fuji Desktop for Windows](../../releases/latest/download/FujiDesktopSetup.exe)** and see [how to install it](#install).
+
 ![The shots on a camera, sorted by day, with the film simulation recipe of the chosen one](docs/shots.png)
 
 Fuji Desktop is not made, approved or supported by Fujifilm.
@@ -20,33 +22,33 @@ Fuji Desktop is not made, approved or supported by Fujifilm.
 
 ## Install
 
-You need a 64-bit PC with Windows 11. Windows 10 (version 2004 or later) should work too, but hasn't been tried.
+You need a PC with Windows 11. Windows 10 should work too, but hasn't been tried.
 
-1. Download **[FujiDesktopSetup.exe](../../releases/latest/download/FujiDesktopSetup.exe)**, about 69 MB.
-2. Open it and choose **Install**. It doesn't need an administrator, and everything the app runs on is included.
-3. Open **Fuji Desktop** from the desktop or the Start menu.
+1. **[Download the setup](../../releases/latest/download/FujiDesktopSetup.exe)**. It is one file named FujiDesktopSetup, about 69 MB.
+2. Open it from your browser's list of downloads, or from your **Downloads** folder.
+3. Choose **Install** and wait a few seconds. If you don't want a shortcut on your desktop, untick the box first.
+4. Choose **Open Fuji Desktop**.
 
-![The setup, with one button to install](docs/setup.png)
+<img src="docs/setup.png" width="49%" alt="The first page of the setup, with a box for a desktop shortcut and a button to install"> <img src="docs/setup-done.png" width="49%" alt="The last page, with a button to open the app">
 
-The setup isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this
-page, choose **More info**, then **Run anyway**. You can also [build it yourself](#build-it-yourself).
+That's all. There is nothing else to download or set up.
 
-To play videos from newer cameras, Windows also needs Microsoft's *HEVC Video Extensions* from the Microsoft Store.
+### If your PC warns you
 
-**To update,** open the setup of a [newer version](../../releases/latest). Your settings and import history stay.
+Fuji Desktop is new and doesn't have a paid signature, so your browser or Windows may say that they don't know it. Go on only if
+you downloaded it from this page.
 
-**To remove the app,** open Windows' **Settings > Apps > Installed apps**. Your photos and videos stay.
+| What you see | What to do |
+| --- | --- |
+| Edge says the file "isn't commonly downloaded" | Point at the file in the list of downloads and choose **…**, then **Keep**, **Show more** and **Keep anyway** |
+| A blue window says "Windows protected your PC" | Choose **More info**, then **Run anyway** |
+| Windows says that Smart App Control blocked the app | Windows makes no exceptions here, so the app can't be installed on this PC for now |
 
-### Without installing
+### Later
 
-**FujiDesktop.exe** in the [latest release](../../releases/latest) is the app alone, in one file of 26 MB that you can put anywhere. It
-needs the .NET 11 Desktop Runtime (x64) from [Microsoft's site](https://dotnet.microsoft.com/download/dotnet/11.0) or from this command:
-
-```powershell
-winget install Microsoft.DotNet.DesktopRuntime.11
-```
-
-To remove it, delete the exe and the folder `%LOCALAPPDATA%\FujiDesktop`.
+- **To update,** [download the setup](../../releases/latest/download/FujiDesktopSetup.exe) again and open it. Your settings and import history stay.
+- **To remove the app,** open Windows' **Settings > Apps > Installed apps** and find Fuji Desktop. Your photos and videos stay.
+- **If a video doesn't play,** get *HEVC Video Extensions* from the Microsoft Store. Windows needs it for videos from newer cameras.
 
 ## Connect by cable
 
@@ -130,10 +132,10 @@ try one, please open an issue and tell how it went.
 You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0).
 
 ```powershell
-dotnet publish src/App/FujiDesktop.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o dist
+dotnet run --project src/App
 ```
 
-The app is then in `dist\FujiDesktop.exe`. To make the setup, which takes a minute or two:
+opens the app, and this makes the setup, which takes a minute or two:
 
 ```powershell
 dotnet msbuild src/Setup/Package.proj

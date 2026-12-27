@@ -6,6 +6,8 @@ Fujifilm X ve GFX kameralar için resmî olmayan bir Windows uygulaması. Kamera
 boyutta bakın, her karenin film simülasyonu ayarlarını inceleyin ve istediklerinizi kabloyla ya da kablosuz olarak
 bilgisayara aktarın.
 
+**[Fuji Desktop'ı Windows için indirin](../../releases/latest/download/FujiDesktopSetup.exe)** ve [nasıl kurulacağına](#kurulum) bakın.
+
 ![Kameradaki kareler gün gün sıralı, seçili olanın film simülasyonu ayarları sağda](docs/shots.png)
 
 Fuji Desktop, Fujifilm tarafından yapılmadı, onaylanmadı ve desteklenmiyor. Uygulamanın arayüzü İngilizcedir.
@@ -21,35 +23,34 @@ Fuji Desktop, Fujifilm tarafından yapılmadı, onaylanmadı ve desteklenmiyor. 
 
 ## Kurulum
 
-Windows 11 yüklü 64 bit bir bilgisayar gerekir. Windows 10'da (sürüm 2004 ve sonrası) da çalışması beklenir ama denenmedi.
+Windows 11 yüklü bir bilgisayar gerekir. Windows 10'da da çalışması beklenir ama denenmedi.
 
-1. **[FujiDesktopSetup.exe](../../releases/latest/download/FujiDesktopSetup.exe)** dosyasını indirin, yaklaşık 69 MB.
-2. Dosyayı açıp **Install** düğmesine basın. Yönetici izni gerekmez, uygulamanın ihtiyaç duyduğu her şey içindedir.
-3. **Fuji Desktop**'ı masaüstünden ya da Başlat menüsünden açın.
+1. **[Kurulumu indirin](../../releases/latest/download/FujiDesktopSetup.exe)**. FujiDesktopSetup adında tek bir dosyadır, yaklaşık 69 MB.
+2. Dosyayı tarayıcınızın indirilenler listesinden ya da **İndirilenler** klasöründen açın.
+3. **Install** (kur) düğmesine basıp birkaç saniye bekleyin. Masaüstünde kısayol istemiyorsanız önce kutudaki işareti kaldırın.
+4. **Open Fuji Desktop** (Fuji Desktop'ı aç) düğmesine basın.
 
-![Tek düğmeyle kuran kurulum penceresi](docs/setup.png)
+<img src="docs/setup.png" width="49%" alt="Kurulumun ilk sayfası, masaüstü kısayolu kutusu ve kurma düğmesiyle"> <img src="docs/setup-done.png" width="49%" alt="Son sayfa, uygulamayı açma düğmesiyle">
 
-Kurulum imzalı olmadığı için Windows ilk açılışta "Windows kişisel bilgisayarınızı korudu" uyarısını gösterebilir. Dosyayı
-bu sayfadan indirdiyseniz **Ek bilgi**'yi, ardından **Yine de çalıştır**'ı seçin. İsterseniz uygulamayı
-[kendiniz de derleyebilirsiniz](#kendiniz-derleyin).
+Hepsi bu. Ayrıca indirmeniz ya da ayarlamanız gereken bir şey yok.
 
-Yeni kameraların videolarını oynatmak için Windows'a Microsoft Store'daki *HEVC Video Uzantıları* da gerekir.
+### Bilgisayarınız uyarı gösterirse
 
-**Güncellemek için** [yeni sürümün](../../releases/latest) kurulumunu açın. Ayarlarınız ve aktarma geçmişiniz kalır.
+Fuji Desktop yeni bir uygulama ve ücretli bir imzası yok, bu yüzden tarayıcınız ya da Windows onu tanımadığını söyleyebilir.
+Yalnızca bu sayfadan indirdiyseniz devam edin.
 
-**Kaldırmak için** Windows'ta **Ayarlar > Uygulamalar > Yüklü uygulamalar** sayfasını açın. Fotoğraf ve videolarınız kalır.
+| Gördüğünüz | Yapmanız gereken |
+| --- | --- |
+| Edge, dosyanın genellikle indirilmediğini söylüyor | İndirilenler listesinde dosyanın üzerine gelip **…** düğmesine, ardından **Sakla**, **Daha fazla göster** ve **Yine de sakla**'ya basın |
+| Mavi bir pencerede "Windows kişisel bilgisayarınızı korudu" yazıyor | **Ek bilgi**'ye, ardından **Yine de çalıştır**'a basın |
+| Windows, Akıllı Uygulama Denetimi'nin (Smart App Control) uygulamayı engellediğini söylüyor | Windows burada istisna tanımıyor, bu yüzden uygulama şimdilik bu bilgisayara kurulamaz |
 
-### Kurmadan kullanma
+### Daha sonra
 
-[Son sürümdeki](../../releases/latest) **FujiDesktop.exe**, uygulamanın istediğiniz yere koyabileceğiniz 26 MB'lık tek dosyalık
-hâlidir. Bunun için .NET 11 Desktop Runtime (x64) gerekir; [Microsoft'un sitesinden](https://dotnet.microsoft.com/download/dotnet/11.0)
-ya da şu komutla kurabilirsiniz:
-
-```powershell
-winget install Microsoft.DotNet.DesktopRuntime.11
-```
-
-Bunu kaldırmak için exe dosyasını ve `%LOCALAPPDATA%\FujiDesktop` klasörünü silin.
+- **Güncellemek için** [kurulumu yeniden indirip](../../releases/latest/download/FujiDesktopSetup.exe) açın. Ayarlarınız ve aktarma geçmişiniz kalır.
+- **Kaldırmak için** Windows'ta **Ayarlar > Uygulamalar > Yüklü uygulamalar** sayfasını açıp Fuji Desktop'ı bulun. Fotoğraf ve
+  videolarınız kalır.
+- **Bir video oynamazsa** Microsoft Store'dan *HEVC Video Uzantıları*'nı kurun. Windows bunu yeni kameraların videoları için ister.
 
 ## Kabloyla bağlanma
 
@@ -134,10 +135,10 @@ bir issue açıp nasıl gittiğini yazın.
 [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) gerekir.
 
 ```powershell
-dotnet publish src/App/FujiDesktop.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o dist
+dotnet run --project src/App
 ```
 
-Uygulama `dist\FujiDesktop.exe` olarak oluşur. Kurulum dosyası içinse şu komut var, bir iki dakika sürer:
+komutu uygulamayı açar. Kurulum dosyasını oluşturmak için ise şu komut var, bir iki dakika sürer:
 
 ```powershell
 dotnet msbuild src/Setup/Package.proj
