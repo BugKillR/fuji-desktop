@@ -29,7 +29,7 @@ public sealed class SetupException(string message) : Exception(message);
 public sealed class Installation(Places places)
 {
     public const string AppFile = "FujiDesktop.exe", RemoverFile = "Uninstall.exe", ListFile = "installed-files.txt", ShortcutFile = "Fuji Desktop.lnk";
-    private const string Leftover = "FujiDesktop-removed-";
+    private const string Leftover = "FujiDesktop-removed-", About = "Photos and videos from your Fujifilm camera";
     private static readonly string[] DataFiles = ["settings.json", "imported.json", "log.txt"];
 
     public string App => Path.Combine(places.Folder, AppFile);
@@ -48,9 +48,12 @@ public sealed class Installation(Places places)
 
     public bool IsOnDesktop => IsOurs(DesktopShortcut);
 
+    /// <summary>A new app comes with a shortcut on the desktop. Someone who took it away doesn't get it back with an update.</summary>
+    public bool BelongsOnDesktop => Installed is null || IsOnDesktop;
+
     /// <param name="package">The app's files, as a zip file.</param>
     /// <param name="progress">Told how much is done, from 0 to 1.</param>
-    public void Install(Stream package, string version, bool onDesktop, Action<double>? progress = null)
+    public void Install(Stream package, string version, Action<double>? progress = null)
     {
         RequireClosed();
         ClearLeftovers();
@@ -77,11 +80,16 @@ public sealed class Installation(Places places)
         finally { DeleteFolder(fresh); }
 
         Directory.CreateDirectory(places.StartMenu);
-        Shortcut.Create(StartMenuShortcut, App, "Photos and videos from your Fujifilm camera");
-        if (onDesktop) Shortcut.Create(DesktopShortcut, App, "Photos and videos from your Fujifilm camera");
-        else if (IsOurs(DesktopShortcut)) Discard(DesktopShortcut);
+        Shortcut.Create(StartMenuShortcut, App, About);
         Register(version);
         progress?.Invoke(1);
+    }
+
+    /// <summary>Puts a shortcut on the desktop, or takes it away.</summary>
+    public void ShowOnDesktop(bool show)
+    {
+        if (show) Shortcut.Create(DesktopShortcut, App, About);
+        else if (IsOnDesktop) Discard(DesktopShortcut);
     }
 
     /// <param name="withData">Also forget the settings, the import history and the log. Photos and videos always stay.</param>

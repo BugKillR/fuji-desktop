@@ -76,27 +76,32 @@ static partial class Program
         {
             Same(null, pc.Setup.Installed, "nothing is installed at first");
             var steps = new List<double>();
-            pc.Setup.Install(First(), "1.0.0", onDesktop: true, steps.Add);
+            pc.Setup.Install(First(), "1.0.0", steps.Add);
+            Check(!pc.Setup.IsOnDesktop, "the desktop is left alone");
+            pc.Setup.ShowOnDesktop(true);
             Same(firstFiles, pc.Files, "the app's files are in place");
             Check(steps.Count > 2 && steps.SequenceEqual(steps.Order()) && steps[^1] == 1, "progress only goes up, and ends at the end");
             Check(!Directory.Exists(pc.Places.Folder + ".new"), "nothing is left beside the folder");
             Same("1.0.0", pc.Setup.Installed, "the version is known afterwards");
             Same(pc.File_("FujiDesktop.exe"), Shortcut.Target(pc.InStartMenu), "the Start menu opens the app");
-            Same(pc.File_("FujiDesktop.exe"), Shortcut.Target(pc.OnDesktop), "the desktop too");
+            Same(pc.File_("FujiDesktop.exe"), Shortcut.Target(pc.OnDesktop), "the desktop too, once asked");
             Same("Fuji Desktop", pc.Entry("DisplayName"), "Windows lists it by name");
             Same($"\"{pc.File_("Uninstall.exe")}\"", pc.Entry("UninstallString"), "and knows how to remove it");
             Check(pc.Entry("EstimatedSize") is int, "and how big it is");
 
             File.WriteAllText(pc.File_("mine.jpg"), "a photo somebody put here");
-            pc.Setup.Install(Second(), "2.0.0", onDesktop: false);
+            pc.Setup.Install(Second(), "2.0.0");
+            Check(pc.Setup.IsOnDesktop, "an update keeps the shortcut on the desktop");
+            pc.Setup.ShowOnDesktop(false);
             Same(secondFiles.Replace("new.dll", "mine.jpg new.dll"), pc.Files, "an update takes its old files away and leaves others alone");
             Same("app 2", File.ReadAllText(pc.File_("FujiDesktop.exe")), "the app is the new one");
             Same("2.0.0", pc.Setup.Installed, "and so is the version");
-            Check(!File.Exists(pc.OnDesktop) && File.Exists(pc.InStartMenu), "without the box ticked there is no shortcut on the desktop");
+            Check(!File.Exists(pc.OnDesktop) && File.Exists(pc.InStartMenu), "it goes away when asked, and the Start menu keeps its own");
             Same("settings.json", File.ReadAllText(Path.Combine(pc.Places.Data, "settings.json")), "settings survive an update");
 
             File.AppendAllText(pc.File_("installed-files.txt"), "..\\..\\Data\\mine.txt\r\n" + Path.Combine(pc.Places.Data, "mine.txt") + "\r\n..\r\n");
             Shortcut.Create(pc.OnDesktop, Path.Combine(Environment.SystemDirectory, "notepad.exe"), "");
+            pc.Setup.ShowOnDesktop(false);
             pc.Setup.Remove(withData: false);
             Same("mine.jpg", pc.Files, "removing deletes the app and nothing else");
             Check(File.Exists(Path.Combine(pc.Places.Data, "mine.txt")), "a list that names files elsewhere is not followed");
@@ -109,25 +114,26 @@ static partial class Program
 
         using (var pc = new TestPc(work, "trouble"))
         {
-            pc.Setup.Install(First(), "1.0.0", onDesktop: true);
+            pc.Setup.Install(First(), "1.0.0");
+            pc.Setup.ShowOnDesktop(true);
             var whole = Second().ToArray();
-            Check(Caught(() => pc.Setup.Install(new MemoryStream(whole[..(whole.Length / 2)]), "2.0.0", true)) is InvalidDataException, "a damaged setup is refused");
-            Check(Caught(() => pc.Setup.Install(Package(("other.txt", "")), "2.0.0", true)) is InvalidDataException, "and so is one without the app");
-            Check(Caught(() => pc.Setup.Install(Package(("FujiDesktop.exe", ""), ("..\\out.txt", "")), "2.0.0", true)) is InvalidDataException, "and one that writes elsewhere");
+            Check(Caught(() => pc.Setup.Install(new MemoryStream(whole[..(whole.Length / 2)]), "2.0.0")) is InvalidDataException, "a damaged setup is refused");
+            Check(Caught(() => pc.Setup.Install(Package(("other.txt", "")), "2.0.0")) is InvalidDataException, "and so is one without the app");
+            Check(Caught(() => pc.Setup.Install(Package(("FujiDesktop.exe", ""), ("..\\out.txt", "")), "2.0.0")) is InvalidDataException, "and one that writes elsewhere");
             Check(!File.Exists(Path.Combine(pc.Places.Folder, "..", "out.txt")), "nothing is written outside the folder");
             Same(firstFiles, pc.Files, "the installed version stays whole");
             Same("app 1|1.0.0", $"{File.ReadAllText(pc.File_("FujiDesktop.exe"))}|{pc.Setup.Installed}", "and unchanged");
 
             // Something else holds on to one file halfway through.
             using (File.Open(pc.File_("same.dll"), FileMode.Open, FileAccess.Read, FileShare.Read))
-                Check(Caught(() => pc.Setup.Install(Second(), "2.0.0", true)) is IOException or UnauthorizedAccessException, "a file in use stops an update");
+                Check(Caught(() => pc.Setup.Install(Second(), "2.0.0")) is IOException or UnauthorizedAccessException, "a file in use stops an update");
             Check(!Directory.Exists(pc.Places.Folder + ".new"), "which cleans up after itself");
-            pc.Setup.Install(Second(), "2.0.0", true);
+            pc.Setup.Install(Second(), "2.0.0");
             Same(secondFiles, pc.Files, "and works the next time, with no old file forgotten");
 
             using (var running = RunAs(pc.File_("FujiDesktop.exe")))
             {
-                Check(Caught(() => pc.Setup.Install(First(), "1.0.0", true)) is SetupException, "an app that is open isn't replaced");
+                Check(Caught(() => pc.Setup.Install(First(), "1.0.0")) is SetupException, "an app that is open isn't replaced");
                 Check(Caught(() => pc.Setup.Remove(true)) is SetupException, "or removed");
                 running.Kill(); running.WaitForExit();
             }
@@ -144,7 +150,7 @@ static partial class Program
                 running.Kill(); running.WaitForExit();
             }
             Thread.Sleep(200);
-            pc.Setup.Install(First(), "1.0.0", false);
+            pc.Setup.Install(First(), "1.0.0");
             Same(0, Directory.GetFiles(Path.GetTempPath(), "FujiDesktop-removed-*").Length, "until the next setup clears it away");
             pc.Setup.Remove(false);
         }
@@ -168,12 +174,15 @@ static partial class Program
         void Press(Window window, string name) => window.Dispatcher.Invoke(() => Part<Button>(window, name).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)));
         void Finish(Window window) { var clock = Stopwatch.StartNew(); do Wait(0.05); while (Part<FrameworkElement>(window, "Busy").IsVisible && clock.Elapsed.TotalSeconds < 20); }
 
+        bool HasOption(Window window) => Part<CheckBox>(window, "Option").IsVisible;
+
         var first = Open(First(), "1.0.0");
         Same("Install|Cancel", Page(first), "a new PC is offered the app");
-        Same(true, Part<CheckBox>(first, "Option").IsChecked, "with a desktop shortcut");
+        Same("Add a shortcut to the desktop|True|True", $"{Part<CheckBox>(first, "Option").Content}|{HasOption(first)}|{Part<CheckBox>(first, "Option").IsChecked}", "with a shortcut on the desktop, unless somebody unticks it");
         Shoot(first, work, "s1-install");
-        // Many small files, so that the page in between can be seen.
         first.Close();
+        Check(!File.Exists(pc.OnDesktop), "leaving without installing puts nothing on the desktop");
+        // Many small files, so that the page in between can be seen.
         first = Open(Package([("FujiDesktop.exe", "app 1"), ("Uninstall.exe", "remover"), .. Enumerable.Range(0, 500).Select(i => ($"part{i}.dll", new string('x', 4000)))]), "1.0.0");
         Press(first, "Main");
         Wait(0.25);
@@ -182,17 +191,36 @@ static partial class Program
         Check(first.IsVisible, "and the window can't be closed");
         Shoot(first, work, "s2-installing");
         Finish(first);
-        Same("Fuji Desktop is ready|Open|Close", $"{Heading(first)}|{Page(first)}", "then the app can be opened");
+        Same("Fuji Desktop is ready|Open Fuji Desktop|Close", $"{Heading(first)}|{Page(first)}", "then the app can be opened");
+        Check(!HasOption(first), "and nothing else is asked");
         Shoot(first, work, "s3-installed");
-        first.Close();
-        Same("1.0.0", pc.Setup.Installed, "it really is installed");
+        Check(pc.Setup.IsOnDesktop, "the shortcut is there");
+        Same("1.0.0", pc.Setup.Installed, "and the app really is installed");
+        Press(first, "Side");
+        Check(!first.IsVisible, "the window closes");
 
-        File.Delete(pc.OnDesktop);
         var again = Open(First(), "1.0.0");
         Same("Install again|Cancel", Page(again), "the same version repairs");
-        Same(false, Part<CheckBox>(again, "Option").IsChecked, "a shortcut that was taken away doesn't come back by itself");
+        Same(true, Part<CheckBox>(again, "Option").IsChecked, "a shortcut that is there stays ticked");
         Shoot(again, work, "s4-again");
+        Part<CheckBox>(again, "Option").IsChecked = false;
+        Press(again, "Main");
+        Finish(again);
+        Check(!File.Exists(pc.OnDesktop), "without the tick it goes away");
         again.Close();
+
+        again = Open(First(), "1.0.0");
+        Same(false, Part<CheckBox>(again, "Option").IsChecked, "and doesn't come back by itself");
+        // A folder in its place, as a stand-in for a desktop that Windows protects.
+        Directory.CreateDirectory(pc.OnDesktop);
+        Part<CheckBox>(again, "Option").IsChecked = true;
+        Press(again, "Main");
+        Finish(again);
+        Same("Fuji Desktop is ready|Open Fuji Desktop|Close", $"{Heading(again)}|{Page(again)}", "a protected desktop doesn't stop the installation");
+        Check(Part<TextBlock>(again, "Detail").Text.StartsWith("Windows didn't allow"), "and the page says so");
+        Shoot(again, work, "s9-protected");
+        again.Close();
+        Directory.Delete(pc.OnDesktop);
 
         var update = Open(Second(), "2.0.0");
         Same("Update|Cancel", Page(update), "another version updates");

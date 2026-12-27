@@ -21,7 +21,12 @@ public partial class App : Application
             try
             {
                 if (package is null) installation.Remove(withData: false);
-                else installation.Install(package, version, installation.Installed is null || installation.IsOnDesktop);
+                else
+                {
+                    var onDesktop = installation.BelongsOnDesktop;
+                    installation.Install(package, version);
+                    if (onDesktop) installation.ShowOnDesktop(true);
+                }
                 Shutdown(0);
             }
             catch (Exception) { Shutdown(1); }
