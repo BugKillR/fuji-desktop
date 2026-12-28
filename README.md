@@ -127,7 +127,7 @@ try one, please open an issue and tell how it went.
 ## Privacy and your camera
 
 - The app has no account, no ads and no tracking. Everything stays on your PC.
-- It uses the internet only for updates: when it opens, and every hour while it is open, it asks GitHub for the newest version. It sends nothing about you
+- It uses the internet only for updates: when it opens, and every five minutes while it is open, it asks GitHub for the newest version. It sends nothing about you
   or your photos. As with any website, GitHub sees your internet address.
 - By cable, it opens the camera with read-only access.
 - Wirelessly, it has to send the camera a few things before it shares photos: an entry in its pairing list named

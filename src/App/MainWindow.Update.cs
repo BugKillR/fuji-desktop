@@ -10,10 +10,11 @@ namespace FujiDesktop.App;
 /// <summary>Offers a new version when the app opens. One that appears later, or was put off, waits as a button in the side bar.</summary>
 public partial class MainWindow
 {
-    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(1) };
+    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromMinutes(5) };
     private readonly CancellationTokenSource _updatesEnd = new();
     private Updater? _updater;
     private Update? _update;
+    private string? _lastProblem;
     private CancellationTokenSource? _fetching;
 
     /// <summary>Replaced in tests, which install nothing.</summary>
@@ -22,7 +23,7 @@ public partial class MainWindow
 
     private bool IsUpdateShown => UpdatePage.Visibility == Visibility.Visible;
 
-    /// <summary>Looks for a new version now, and then every hour.</summary>
+    /// <summary>Looks for a new version now, and then every five minutes. GitHub answers 60 questions an hour from one address.</summary>
     internal async Task WatchForUpdates(Updater updater)
     {
         _updater = updater;
@@ -38,7 +39,13 @@ public partial class MainWindow
         try { _update = await Task.Run(() => _updater!.Find(_updatesEnd.Token)) ?? _update; }
         catch (OperationCanceledException) { return; }
         // Being offline is nothing to bother anybody with.
-        catch (Exception error) { _data.Log($"Looking for an update failed: {error.Message}"); return; }
+        catch (Exception error)
+        {
+            // Once is enough for the log, however long it lasts.
+            if (error.Message != _lastProblem) _data.Log($"Looking for an update failed: {_lastProblem = error.Message}");
+            return;
+        }
+        _lastProblem = null;
         if (_update is null || _updatesEnd.IsCancellationRequested || IsUpdateShown) return;
         UpdateVersion.Text = $"{_update.Version}";
         UpdateButton.Visibility = Visibility.Visible;

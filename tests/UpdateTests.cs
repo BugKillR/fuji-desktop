@@ -106,7 +106,8 @@ static partial class Program
         Same("none|False", $"{Page(window)}|{Button_(window)}", "the newest version has nothing to say");
         web.Offline = true;
         Wait(0.1);
-        _ = window.LookForUpdate(ask: true); Wait(0.3);
+        for (var i = 0; i < 3; i++) { _ = window.LookForUpdate(ask: true); Wait(0.3); }
+        Same(1, File.ReadAllLines(Path.Combine(work, "update-data", "log.txt")).Count(line => line.Contains("No such host")), "and only noted once");
         Same("none|False", $"{Page(window)}|{Button_(window)}", "being offline isn't mentioned");
         web.Offline = false;
         web.Tag = "v2.1.0";
