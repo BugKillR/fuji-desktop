@@ -27,9 +27,10 @@ You need a PC with Windows 11. Windows 10 should work too, but hasn't been tried
 1. **[Download the setup](../../releases/latest/download/FujiDesktopSetup.exe)**. It is one file named FujiDesktopSetup, about 69 MB.
 2. Open it from your browser's list of downloads, or from your **Downloads** folder.
 3. Choose **Install** and wait a few seconds. If you don't want a shortcut on your desktop, untick the box first.
+   The recommended folder suits most people. To install somewhere else, on another drive for example, choose **Change** first.
 4. Choose **Open Fuji Desktop**.
 
-<img src="docs/setup.png" width="49%" alt="The first page of the setup, with a box for a desktop shortcut and a button to install"> <img src="docs/setup-done.png" width="49%" alt="The last page, with a button to open the app">
+<img src="docs/setup.png" width="49%" alt="The first page of the setup, with the folder to install to, a box for a desktop shortcut and a button to install"> <img src="docs/setup-done.png" width="49%" alt="The last page, with a button to open the app">
 
 That's all. There is nothing else to download or set up.
 
@@ -42,11 +43,13 @@ you downloaded it from this page.
 | --- | --- |
 | Edge says the file "isn't commonly downloaded" | Point at the file in the list of downloads and choose **…**, then **Keep**, **Show more** and **Keep anyway** |
 | A blue window says "Windows protected your PC" | Choose **More info**, then **Run anyway** |
+| The setup says "Windows doesn't allow installing in that folder" | Some folders, such as Program Files, belong to Windows. Choose another one, or **Reset** for the recommended one |
 | Windows says that Smart App Control blocked the app | Windows makes no exceptions here, so the app can't be installed on this PC for now |
 
 ### Later
 
-- **To update,** [download the setup](../../releases/latest/download/FujiDesktopSetup.exe) again and open it. Your settings and import history stay.
+- **To update,** [download the setup](../../releases/latest/download/FujiDesktopSetup.exe) again and open it. It finds the app wherever you installed it. Your settings and import history stay.
+- **To move the app to another folder,** open the setup, choose **Change**, pick the folder and choose **Move**.
 - **To remove the app,** open Windows' **Settings > Apps > Installed apps** and find Fuji Desktop. Your photos and videos stay.
 - **If a video doesn't play,** get *HEVC Video Extensions* from the Microsoft Store. Windows needs it for videos from newer cameras.
 

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -12,8 +13,24 @@ public partial class App : Application
         base.OnStartup(e);
         // Windows starts the uninstaller in the app's folder, which couldn't be deleted while a program works in it.
         Environment.CurrentDirectory = Path.GetTempPath();
-        var installation = new Installation(new Places());
         var package = typeof(App).Assembly.GetManifestResourceStream("app.zip");
+        // The uninstaller belongs to the app in whose folder it is, or was before it had to copy itself.
+        string? own = null;
+        if (package is null)
+        {
+            var from = Array.IndexOf(e.Args, "/from");
+            if (from >= 0 && from + 2 < e.Args.Length)
+            {
+                own = e.Args[from + 1];
+                WaitFor(e.Args[from + 2]);
+            }
+            else
+            {
+                own = AppDomain.CurrentDomain.BaseDirectory;
+                if (RunCopy(own, e.Args)) { Shutdown(0); return; }
+            }
+        }
+        var installation = new Installation(new Places(), own);
         var version = typeof(App).Assembly.GetName().Version.ToString(3);
         // For other programs: no window, and 0 means it worked.
         if (e.Args.Contains("/quiet", StringComparer.OrdinalIgnoreCase))
@@ -33,5 +50,29 @@ public partial class App : Application
             return;
         }
         new SetupWindow(installation, package, version).Show();
+    }
+
+    private static bool RunCopy(string folder, string[] args)
+    {
+        var self = typeof(App).Assembly.Location;
+        if (Installation.CopyFor(self, Path.GetTempPath()) is not { } copy) return false;
+        try
+        {
+            File.Copy(self, copy);
+            var quiet = args.Contains("/quiet", StringComparer.OrdinalIgnoreCase) ? "/quiet " : "";
+            using var me = Process.GetCurrentProcess();
+            // Without the backslash at the end, which would swallow the quotation mark. That of a drive itself never comes up here.
+            Process.Start(new ProcessStartInfo(copy, $"{quiet}/from \"{folder.TrimEnd('\\')}\" {me.Id}") { UseShellExecute = false });
+            return true;
+        }
+        // Then this one does it, and at worst leaves itself behind.
+        catch (Exception) { return false; }
+    }
+
+    /// <summary>Until the first uninstaller has ended, it can't be deleted.</summary>
+    private static void WaitFor(string id)
+    {
+        try { using var first = Process.GetProcessById(int.Parse(id)); first.WaitForExit(10000); }
+        catch (Exception) { }
     }
 }

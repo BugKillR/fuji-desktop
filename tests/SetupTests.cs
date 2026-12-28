@@ -81,7 +81,7 @@ static partial class Program
             pc.Setup.ShowOnDesktop(true);
             Same(firstFiles, pc.Files, "the app's files are in place");
             Check(steps.Count > 2 && steps.SequenceEqual(steps.Order()) && steps[^1] == 1, "progress only goes up, and ends at the end");
-            Check(!Directory.Exists(pc.Places.Folder + ".new"), "nothing is left beside the folder");
+            Check(!Directory.Exists(pc.Places.Folder + ".setup-unpacking"), "nothing is left beside the folder");
             Same("1.0.0", pc.Setup.Installed, "the version is known afterwards");
             Same(pc.File_("FujiDesktop.exe"), Shortcut.Target(pc.InStartMenu), "the Start menu opens the app");
             Same(pc.File_("FujiDesktop.exe"), Shortcut.Target(pc.OnDesktop), "the desktop too, once asked");
@@ -112,6 +112,75 @@ static partial class Program
             Same(null, pc.Entry("DisplayName"), "and Windows doesn't list it");
         }
 
+        using (var pc = new TestPc(work, "places"))
+        {
+            string Files(string folder) => Directory.Exists(folder) ? string.Join(" ", Directory.GetFiles(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal)) : "none";
+            var root = Path.GetDirectoryName(pc.Places.Desktop)!;
+            string apps = Path.Combine(root, "My apps"), chosen = Path.Combine(apps, "Fuji Desktop"), other = Path.Combine(root, "Other", "fuji desktop");
+            Directory.CreateDirectory(apps);
+            Directory.CreateDirectory(other);
+            File.WriteAllText(Path.Combine(apps, "same.dll"), "not ours");
+            Same($"{pc.Places.Folder}|True|False", $"{pc.Setup.Folder}|{pc.Setup.IsSuggested}|{pc.Setup.IsChosen}", "one place is suggested");
+            pc.Setup.Choose(apps);
+            Same($"{chosen}|False|True", $"{pc.Setup.Folder}|{pc.Setup.IsSuggested}|{pc.Setup.IsChosen}", "in another one the app gets a folder of its own");
+            Same("same.dll", Files(apps), "and choosing leaves nothing behind");
+            pc.Setup.Choose(chosen + "\\");
+            Same(chosen, pc.Setup.Folder, "but not a second one inside its own");
+            pc.Setup.Unchoose();
+            Same(pc.Places.Folder, pc.Setup.Folder, "the suggestion can be taken after all");
+            Check(Caught(() => pc.Setup.Choose(Path.Combine(apps, "same.dll", "x"))) is SetupException, "a folder that can't be made is refused");
+            Same(pc.Places.Folder, pc.Setup.Folder, "and not remembered");
+
+            pc.Setup.Choose(apps);
+            pc.Setup.Install(First(), "1.0.0");
+            pc.Setup.ShowOnDesktop(true);
+            Same(firstFiles, Files(chosen), "the app goes where somebody chose");
+            Same("none", pc.Files, "and not to the suggested place");
+            Same($"{chosen}|\"{Path.Combine(chosen, "Uninstall.exe")}\"", $"{pc.Entry("InstallLocation")}|{pc.Entry("UninstallString")}", "Windows knows where that is");
+            Same(Path.Combine(chosen, "FujiDesktop.exe"), Shortcut.Target(pc.InStartMenu), "and so does the Start menu");
+
+            var next = new Installation(pc.Places);
+            Same($"{chosen}|1.0.0|False|True", $"{next.Folder}|{next.Installed}|{next.Moves}|{next.IsOnDesktop}", "the next setup finds it there");
+            next.Install(Second(), "2.0.0");
+            Same(secondFiles, Files(chosen), "and updates it in place");
+            Same("none", pc.Files, "without a second copy");
+
+            File.WriteAllText(Path.Combine(chosen, "mine.jpg"), "a photo somebody put here");
+            File.WriteAllText(Path.Combine(other, "same.dll"), "not ours");
+            next.Choose(other);
+            Check(next.Moves && next.Installed == "2.0.0", "an installed app can move");
+            Check(Caught(() => next.Install(First(), "3.0.0")) is SetupException, "but never over somebody's files");
+            Same("not ours|same.dll", $"{File.ReadAllText(Path.Combine(other, "same.dll"))}|{Files(other)}", "which stay as they were");
+            Same(secondFiles.Replace("new.dll", "mine.jpg new.dll"), Files(chosen), "and so does the app");
+            File.Delete(Path.Combine(other, "same.dll"));
+            File.WriteAllText(Path.Combine(other, "note.txt"), "not ours");
+            using (var running = RunAs(Path.Combine(chosen, "FujiDesktop.exe")))
+            {
+                Check(Caught(() => next.Install(First(), "3.0.0")) is SetupException, "an app that is open doesn't move");
+                running.Kill(); running.WaitForExit();
+            }
+            Thread.Sleep(200);
+            next.Install(First(), "3.0.0");
+            Same("mine.jpg", Files(chosen), "moving takes the app out of the old folder and nothing else");
+            Same(firstFiles.Replace("old.dll", "note.txt old.dll"), Files(other), "into the new one");
+            Check(!next.Moves && next.IsOnDesktop, "the shortcut on the desktop comes along");
+            Same(Path.Combine(other, "FujiDesktop.exe"), Shortcut.Target(pc.OnDesktop), "and opens the app in its new place");
+            Same($"{other}|3.0.0", $"{pc.Entry("InstallLocation")}|{next.Installed}", "Windows knows the new place");
+
+            // A removal that was cut short after the app itself was gone.
+            File.Delete(Path.Combine(other, "FujiDesktop.exe"));
+            Same($"{other}|", $"{new Installation(pc.Places).Folder}|{new Installation(pc.Places).Installed}", "half an app is still found");
+            new Installation(pc.Places).Install(First(), "3.0.0");
+            new Installation(pc.Places, other + "\\").Remove(withData: false);
+            Same("note.txt", Files(other), "removing empties only what the app brought");
+            Same("same.dll|not ours", $"{Files(apps)}|{File.ReadAllText(Path.Combine(apps, "same.dll"))}", "and never touches the folder around it");
+            Check(!File.Exists(pc.InStartMenu) && !File.Exists(pc.OnDesktop) && pc.Entry("InstallLocation") is null, "no trace of the app is left");
+            Same(pc.Places.Folder, new Installation(pc.Places).Folder, "and the suggested place is suggested again");
+        }
+
+        Same(null, Installation.CopyFor(@"C:\Apps\Uninstall.exe", @"c:\Temp\"), "on one drive the uninstaller can step aside");
+        Check(Installation.CopyFor(@"D:\Apps\Uninstall.exe", @"C:\Temp\") is { } copy && Path.GetDirectoryName(copy) == @"C:\Temp" && Path.GetFileName(copy).StartsWith("FujiDesktop-removed-"), "from another one it sends a copy, which the next setup clears away");
+
         using (var pc = new TestPc(work, "trouble"))
         {
             pc.Setup.Install(First(), "1.0.0");
@@ -127,7 +196,7 @@ static partial class Program
             // Something else holds on to one file halfway through.
             using (File.Open(pc.File_("same.dll"), FileMode.Open, FileAccess.Read, FileShare.Read))
                 Check(Caught(() => pc.Setup.Install(Second(), "2.0.0")) is IOException or UnauthorizedAccessException, "a file in use stops an update");
-            Check(!Directory.Exists(pc.Places.Folder + ".new"), "which cleans up after itself");
+            Check(!Directory.Exists(pc.Places.Folder + ".setup-unpacking"), "which cleans up after itself");
             pc.Setup.Install(Second(), "2.0.0");
             Same(secondFiles, pc.Files, "and works the next time, with no old file forgotten");
 
@@ -174,12 +243,35 @@ static partial class Program
         void Press(Window window, string name) => window.Dispatcher.Invoke(() => Part<Button>(window, name).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)));
         void Finish(Window window) { var clock = Stopwatch.StartNew(); do Wait(0.05); while (Part<FrameworkElement>(window, "Busy").IsVisible && clock.Elapsed.TotalSeconds < 20); }
 
+        string Shown(Window window) => Part<TextBlock>(window, "PlacePath").Text.Replace('\u00A0', ' ');
         bool HasOption(Window window) => Part<CheckBox>(window, "Option").IsVisible;
 
         var first = Open(First(), "1.0.0");
         Same("Install|Cancel", Page(first), "a new PC is offered the app");
         Same("Add a shortcut to the desktop|True|True", $"{Part<CheckBox>(first, "Option").Content}|{HasOption(first)}|{Part<CheckBox>(first, "Option").IsChecked}", "with a shortcut on the desktop, unless somebody unticks it");
+        Same($"Install to (recommended)|{pc.Places.Folder}|True", $"{Part<TextBlock>(first, "PlaceLabel").Text}|{Shown(first)}|{Part<FrameworkElement>(first, "Place").IsVisible}", "and a recommended folder");
+        Check(!Part<Button>(first, "Reset").IsVisible, "with nothing to take back yet");
         Shoot(first, work, "s1-install");
+        var apps = Path.Combine(Path.GetDirectoryName(pc.Places.Desktop)!, "My apps");
+        Directory.CreateDirectory(apps);
+        string? begun = null;
+        first.Pick = start => { begun = start; return null; };
+        Press(first, "Change");
+        Same($"{Path.GetDirectoryName(pc.Places.Desktop)}|{pc.Places.Folder}", $"{begun}|{Shown(first)}", "changing one's mind changes nothing");
+        Part<CheckBox>(first, "Option").IsChecked = false;
+        first.Pick = _ => apps;
+        Press(first, "Change");
+        Same($"Install to|{Path.Combine(apps, "Fuji Desktop")}|Install|Cancel", $"{Part<TextBlock>(first, "PlaceLabel").Text}|{Shown(first)}|{Page(first)}", "another folder can be chosen");
+        Same(false, Part<CheckBox>(first, "Option").IsChecked, "which leaves the box as it was");
+        Shoot(first, work, "s10-chosen");
+        var file = Path.Combine(apps, "file");
+        File.WriteAllText(file, "");
+        first.Pick = _ => Path.Combine(file, "x");
+        Press(first, "Change");
+        Check(Part<TextBlock>(first, "Detail").Text.StartsWith("Windows doesn't allow") && Shown(first) == Path.Combine(apps, "Fuji Desktop"), "a folder that doesn't work is explained, and the last one stays");
+        Shoot(first, work, "s11-refused");
+        Press(first, "Reset");
+        Same($"{pc.Places.Folder}|False", $"{Shown(first)}|{Part<Button>(first, "Reset").IsVisible}", "and the recommended one is a click away");
         first.Close();
         Check(!File.Exists(pc.OnDesktop), "leaving without installing puts nothing on the desktop");
         // Many small files, so that the page in between can be seen.
@@ -189,6 +281,7 @@ static partial class Program
         Check(Part<FrameworkElement>(first, "Busy").IsVisible && !Part<FrameworkElement>(first, "Buttons").IsVisible, "while it works there is nothing to press");
         first.Close();
         Check(first.IsVisible, "and the window can't be closed");
+        Check(!Part<FrameworkElement>(first, "Place").IsVisible, "or the folder changed");
         Shoot(first, work, "s2-installing");
         Finish(first);
         Same("Fuji Desktop is ready|Open Fuji Desktop|Close", $"{Heading(first)}|{Page(first)}", "then the app can be opened");
@@ -240,16 +333,27 @@ static partial class Program
         Same("2.0.0", pc.Setup.Installed, "trying again finishes the update");
         update.Close();
 
+        update = Open(First(), "2.0.0");
+        update.Pick = _ => apps;
+        Press(update, "Change");
+        Same("Move|Cancel", Page(update), "an installed app can move to another folder");
+        Shoot(update, work, "s12-move");
+        Press(update, "Main");
+        Finish(update);
+        Same($"Fuji Desktop is ready|{Path.Combine(apps, "Fuji Desktop")}|none", $"{Heading(update)}|{pc.Entry("InstallLocation")}|{pc.Files}", "and really does");
+        update.Close();
+
         var remove = Open(null, "2.0.0");
         Same("Remove Fuji Desktop?|Remove|Cancel", $"{Heading(remove)}|{Page(remove)}", "without a package it removes");
         Same(false, Part<CheckBox>(remove, "Option").IsChecked, "and keeps the settings by default");
+        Check(!Part<FrameworkElement>(remove, "Place").IsVisible, "and has no folder to choose");
         Shoot(remove, work, "s7-remove");
         Press(remove, "Main");
         Finish(remove);
         Same("Fuji Desktop is removed|Close", $"{Heading(remove)}|{Page(remove)}", "then only closing is left");
         Shoot(remove, work, "s8-removed");
         remove.Close();
-        Check(!Directory.Exists(pc.Places.Folder), "it really is gone");
+        Check(!Directory.Exists(Path.Combine(apps, "Fuji Desktop")) && File.Exists(file), "it really is gone, and nothing else");
         app.Shutdown();
     }
 }

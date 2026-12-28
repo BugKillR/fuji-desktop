@@ -19,12 +19,17 @@ public partial class SetupWindow : Window
     private Func<Task>? _main;
     private bool _working;
 
+    /// <summary>Asks for a folder, beginning in the given one. The tests answer by themselves.</summary>
+    internal Func<string?, string?> Pick { get; set; }
+
     public SetupWindow(Installation installation, Stream? package, string version)
     {
         InitializeComponent();
         (_installation, _package, _version) = (installation, package, version);
+        Pick = start => FolderPicker.Ask(new WindowInteropHelper(this).Handle, "Choose where to install Fuji Desktop", start);
         SourceInitialized += (_, _) => TitleBar.Blend(new WindowInteropHelper(this).Handle);
         Loaded += (_, _) => Main.Focus();
+        Option.IsChecked = package is not null && installation.BelongsOnDesktop;
         if (package is null) AskToRemove(); else AskToInstall();
     }
 
@@ -32,21 +37,22 @@ public partial class SetupWindow : Window
     {
         var installed = _installation.Installed;
         Option.Content = "Add a shortcut to the desktop";
-        Option.IsChecked = _installation.BelongsOnDesktop;
         if (!Environment.Is64BitOperatingSystem || Environment.OSVersion.Version < new Version(10, 0, 19041))
             Show("Fuji Desktop", "Fuji Desktop needs a 64-bit PC with Windows 10 version 2004 or later.", null, null, "Close");
         else if (installed is null)
-            Show("Fuji Desktop", "Browse, preview and import photos and videos from your Fujifilm camera.", "Install", Install, "Cancel", option: true);
+            Show("Fuji Desktop", "Browse, preview and import photos and videos from your Fujifilm camera.", "Install", Install, "Cancel", option: true, place: true);
+        else if (_installation.Moves)
+            Show("Fuji Desktop", $"Version {_version} goes to the new folder, and the app leaves the old one. Your settings stay as they are.",
+                installed == _version ? "Move" : "Update", Install, "Cancel", option: true, place: true);
         else if (installed == _version)
-            Show("Fuji Desktop", $"Version {_version} is already on this PC. Installing it again repairs it and keeps your settings.", "Install again", Install, "Cancel", option: true);
+            Show("Fuji Desktop", $"Version {_version} is already on this PC. Installing it again repairs it and keeps your settings.", "Install again", Install, "Cancel", option: true, place: true);
         else
-            Show("Fuji Desktop", $"You have version {installed}. This one is {_version}. Your settings stay as they are.", "Update", Install, "Cancel", option: true);
+            Show("Fuji Desktop", $"You have version {installed}. This one is {_version}. Your settings stay as they are.", "Update", Install, "Cancel", option: true, place: true);
     }
 
     private void AskToRemove()
     {
         Option.Content = "Also delete settings and import history";
-        Option.IsChecked = false;
         Show("Remove Fuji Desktop?", "Your photos and videos stay where they are.", "Remove", Remove, "Cancel", option: true);
     }
 
@@ -88,18 +94,18 @@ public partial class SetupWindow : Window
         Bar.Value = 0;
         Bar.IsIndeterminate = false;
         Busy.Visibility = Visibility.Visible;
-        Option.Visibility = Buttons.Visibility = Visibility.Collapsed;
+        Option.Visibility = Place.Visibility = Buttons.Visibility = Visibility.Collapsed;
         try
         {
             await OnOwnThread(work);
             done();
         }
-        catch (SetupException error) { Show(Heading.Text, error.Message, "Try again", again, "Close"); }
-        catch (Exception error) { Show("That didn't work", error.Message, "Try again", again, "Close"); }
+        catch (SetupException error) { Show(Heading.Text, error.Message, "Try again", again, "Close", place: _package is not null); }
+        catch (Exception error) { Show("That didn't work", error.Message, "Try again", again, "Close", place: _package is not null); }
         finally { _working = false; }
     }
 
-    private void Show(string heading, string detail, string? main, Func<Task>? action, string side, bool option = false)
+    private void Show(string heading, string detail, string? main, Func<Task>? action, string side, bool option = false, bool place = false)
     {
         Heading.Text = heading;
         Detail.Text = detail;
@@ -108,6 +114,12 @@ public partial class SetupWindow : Window
         Side.Content = side;
         Main.Visibility = main is null ? Visibility.Collapsed : Visibility.Visible;
         Option.Visibility = option ? Visibility.Visible : Visibility.Collapsed;
+        Place.Visibility = place ? Visibility.Visible : Visibility.Collapsed;
+        PlaceLabel.Text = _installation.IsSuggested ? "Install to (recommended)" : "Install to";
+        // Breaks between folders rather than inside their names.
+        PlacePath.Text = _installation.Folder.Replace(' ', '\u00A0');
+        PlacePath.ToolTip = _installation.Folder;
+        Reset.Visibility = _installation.IsChosen ? Visibility.Visible : Visibility.Collapsed;
         Busy.Visibility = Visibility.Collapsed;
         Buttons.Visibility = Visibility.Visible;
         // Alone, the way out is the main button.
@@ -132,6 +144,26 @@ public partial class SetupWindow : Window
     }
 
     private async void OnMain(object sender, RoutedEventArgs e) { if (!_working && _main is { } main) await main(); }
+
+    private void OnChange(object sender, RoutedEventArgs e)
+    {
+        // The nearest folder that is there already. The app's own usually isn't yet.
+        var start = Path.GetDirectoryName(_installation.Folder);
+        while (start is not null && !Directory.Exists(start)) start = Path.GetDirectoryName(start);
+        try
+        {
+            if (Pick(start) is not { } picked) return;
+            _installation.Choose(picked);
+            AskToInstall();
+        }
+        catch (Exception error) { Detail.Text = error.Message; }
+    }
+
+    private void OnReset(object sender, RoutedEventArgs e)
+    {
+        _installation.Unchoose();
+        AskToInstall();
+    }
 
     private void OnSide(object sender, RoutedEventArgs e) => Close();
 
