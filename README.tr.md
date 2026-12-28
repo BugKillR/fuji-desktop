@@ -130,7 +130,7 @@ bir issue açıp nasıl gittiğini yazın.
 ## Gizlilik ve kameranız
 
 - Hesap, reklam ve takip yoktur. Her şey bilgisayarınızda kalır.
-- İnterneti yalnızca güncellemeler için kullanır: açıldığında ve açık kaldığı sürece saatte bir GitHub'a en yeni sürümü sorar. Sizinle ya da
+- İnterneti yalnızca güncellemeler için kullanır: açıldığında ve açık kaldığı sürece beş dakikada bir GitHub'a en yeni sürümü sorar. Sizinle ya da
   fotoğraflarınızla ilgili hiçbir şey göndermez. Her web sitesi gibi GitHub da internet adresinizi görür.
 - Kabloyla bağlanınca kamerayı yalnızca okuma izniyle açar.
 - Kablosuz bağlantıda, kamera fotoğrafları paylaşmadan önce ona birkaç şey göndermesi gerekir: eşleştirme listesinde "Fuji
