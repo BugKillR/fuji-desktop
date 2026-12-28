@@ -20,6 +20,16 @@ public partial class MainWindow
         ShowAll.ToolTip = narrow ? "All shots" : null;
         ShowNew.ToolTip = narrow ? "Not imported" : null;
         foreach (var button in new[] { CameraButton, WirelessButton, FolderButton }) button.ToolTip = narrow ? button.Content : null;
+        // Without the card below it, the button is the last thing in the side bar.
+        UpdateButton.Margin = new Thickness(12, 12, 11, narrow ? 12 : 0);
+        ExplainUpdateButton();
+    }
+
+    /// <summary>An import is never cut off by an update.</summary>
+    private void ExplainUpdateButton()
+    {
+        UpdateButton.IsEnabled = _import is null;
+        UpdateButton.ToolTip = _import is not null ? "You can update once the import is done" : ActualWidth < NarrowBelow ? "New update" : null;
     }
 
     /// <summary>Slides the side bar's highlight to the chosen filter.</summary>

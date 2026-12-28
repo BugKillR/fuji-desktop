@@ -48,7 +48,9 @@ you downloaded it from this page.
 
 ### Later
 
-- **To update,** [download the setup](../../releases/latest/download/FujiDesktopSetup.exe) again and open it. It finds the app wherever you installed it. Your settings and import history stay.
+- **To update,** choose **Update** when the app says that a new version is here. It downloads it, closes for a moment and opens again by itself.
+  After **Later**, a **New update** button stays at the bottom left until you want it. An import is never interrupted.
+- **If you have version 0.4.10 or older,** the app doesn't know about updates yet, so do it by hand once: [download the setup](../../releases/latest/download/FujiDesktopSetup.exe) again and open it. It finds the app wherever you installed it. Your settings and import history stay.
 - **To move the app to another folder,** open the setup, choose **Change**, pick the folder and choose **Move**.
 - **To remove the app,** open Windows' **Settings > Apps > Installed apps** and find Fuji Desktop. Your photos and videos stay.
 - **If a video doesn't play,** get *HEVC Video Extensions* from the Microsoft Store. Windows needs it for videos from newer cameras.
@@ -124,7 +126,9 @@ try one, please open an issue and tell how it went.
 
 ## Privacy and your camera
 
-- The app has no account, no ads and no tracking, and it doesn't use the internet. Everything stays on your PC.
+- The app has no account, no ads and no tracking. Everything stays on your PC.
+- It uses the internet only for updates: when it opens, and every hour while it is open, it asks GitHub for the newest version. It sends nothing about you
+  or your photos. As with any website, GitHub sees your internet address.
 - By cable, it opens the camera with read-only access.
 - Wirelessly, it has to send the camera a few things before it shares photos: an entry in its pairing list named
   "Fuji Desktop", a request to start its Wi-Fi, and settings that only concern that connection.
@@ -153,7 +157,7 @@ To run the tests, name a group and an empty folder for their pictures:
 dotnet run --project tests -- unit out
 ```
 
-The groups are `unit`, `ui`, `large-ui`, `wireless`, `wireless-ui` and `setup`. They need no camera. There is also `radios`, which briefly
+The groups are `unit`, `ui`, `large-ui`, `wireless`, `wireless-ui`, `update` and `setup`. They need no camera. There is also `radios`, which briefly
 uses the PC's own Bluetooth and Wi-Fi.
 
 | Folder | What is in it |

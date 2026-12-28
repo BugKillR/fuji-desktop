@@ -49,7 +49,9 @@ Yalnızca bu sayfadan indirdiyseniz devam edin.
 
 ### Daha sonra
 
-- **Güncellemek için** [kurulumu yeniden indirip](../../releases/latest/download/FujiDesktopSetup.exe) açın. Uygulamayı nereye kurduysanız orada bulur. Ayarlarınız ve aktarma geçmişiniz kalır.
+- **Güncellemek için** uygulama yeni sürüm olduğunu söylediğinde **Update** (güncelle) düğmesine basın. Yeni sürümü indirir, kısa süreliğine
+  kapanıp kendiliğinden yeniden açılır. **Later** (sonra) derseniz sol altta **New update** (yeni güncelleme) düğmesi kalır. Süren bir aktarma hiçbir zaman kesilmez.
+- **Sürümünüz 0.4.10 ya da daha eskiyse** uygulama güncellemeleri henüz bilmez; bir kez elle güncelleyin: [kurulumu yeniden indirip](../../releases/latest/download/FujiDesktopSetup.exe) açın. Uygulamayı nereye kurduysanız orada bulur. Ayarlarınız ve aktarma geçmişiniz kalır.
 - **Başka bir klasöre taşımak için** kurulumu açın, **Change** ile klasörü seçip **Move** (taşı) düğmesine basın.
 - **Kaldırmak için** Windows'ta **Ayarlar > Uygulamalar > Yüklü uygulamalar** sayfasını açıp Fuji Desktop'ı bulun. Fotoğraf ve
   videolarınız kalır.
@@ -127,7 +129,9 @@ bir issue açıp nasıl gittiğini yazın.
 
 ## Gizlilik ve kameranız
 
-- Hesap, reklam ve takip yoktur; uygulama interneti kullanmaz. Her şey bilgisayarınızda kalır.
+- Hesap, reklam ve takip yoktur. Her şey bilgisayarınızda kalır.
+- İnterneti yalnızca güncellemeler için kullanır: açıldığında ve açık kaldığı sürece saatte bir GitHub'a en yeni sürümü sorar. Sizinle ya da
+  fotoğraflarınızla ilgili hiçbir şey göndermez. Her web sitesi gibi GitHub da internet adresinizi görür.
 - Kabloyla bağlanınca kamerayı yalnızca okuma izniyle açar.
 - Kablosuz bağlantıda, kamera fotoğrafları paylaşmadan önce ona birkaç şey göndermesi gerekir: eşleştirme listesinde "Fuji
   Desktop" adlı bir kayıt, Wi-Fi'ını açma isteği ve yalnızca bu bağlantıyla ilgili ayarlar.

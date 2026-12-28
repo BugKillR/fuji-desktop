@@ -22,7 +22,12 @@ public partial class SetupWindow : Window
     /// <summary>Asks for a folder, beginning in the given one. The tests answer by themselves.</summary>
     internal Func<string?, string?> Pick { get; set; }
 
-    public SetupWindow(Installation installation, Stream? package, string version)
+    /// <summary>Opens the installed app. The tests only take note.</summary>
+    internal Action<string> Launch { get; set; } =
+        app => Process.Start(new ProcessStartInfo(app) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(app) });
+
+    /// <param name="closed">Waits for the app that started this to update itself. Nothing is asked then, and the app opens again afterwards.</param>
+    public SetupWindow(Installation installation, Stream? package, string version, Action? closed = null)
     {
         InitializeComponent();
         (_installation, _package, _version) = (installation, package, version);
@@ -31,6 +36,7 @@ public partial class SetupWindow : Window
         Loaded += (_, _) => Main.Focus();
         Option.IsChecked = package is not null && installation.BelongsOnDesktop;
         if (package is null) AskToRemove(); else AskToInstall();
+        if (package is not null && closed is not null) Loaded += async (_, _) => await Update(closed);
     }
 
     private void AskToInstall()
@@ -73,6 +79,25 @@ public partial class SetupWindow : Window
             "Open Fuji Desktop", Open, "Close"));
     }
 
+    private async Task Update(Action closed)
+    {
+        var done = false;
+        Detail.Text = $"Version {_version} is on its way. The app opens again by itself.";
+        await Work("Updating", () => Update(closed), () =>
+        {
+            closed();
+            _package!.Position = 0;
+            _installation.Install(_package, _version, part => Dispatcher.BeginInvoke(new Action(() => Bar.Value = part)));
+        }, () =>
+        {
+            done = true;
+            Show("Fuji Desktop is ready", $"This is version {_version} now.", "Open Fuji Desktop", Open, "Close");
+        });
+        // If Windows refuses, the button is still there.
+        try { if (done) await Open(); }
+        catch (Exception) { }
+    }
+
     private async Task Remove()
     {
         var withData = Option.IsChecked == true;
@@ -82,7 +107,7 @@ public partial class SetupWindow : Window
 
     private Task Open()
     {
-        Process.Start(new ProcessStartInfo(_installation.App) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(_installation.App) });
+        Launch(_installation.App);
         Close();
         return Task.CompletedTask;
     }
