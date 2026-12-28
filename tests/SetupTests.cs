@@ -333,7 +333,20 @@ static partial class Program
         Same("2.0.0", pc.Setup.Installed, "trying again finishes the update");
         update.Close();
 
-        update = Open(First(), "2.0.0");
+        // Started by the app itself: it waits for the app to close, asks nothing and opens it again.
+        var (waited, onDesktop) = (false, pc.Setup.IsOnDesktop);
+        string? opened = null;
+        var unasked = new SetupWindow(pc.Setup, Package([("FujiDesktop.exe", "app 3"), ("Uninstall.exe", "remover"), .. Enumerable.Range(0, 300).Select(i => ($"part{i}.dll", new string('x', 4000)))]), "3.0.0", () => { Thread.Sleep(300); waited = true; })
+            { WindowStartupLocation = WindowStartupLocation.Manual, Left = -4000, Top = 0, ShowInTaskbar = false, ShowActivated = false, Launch = app => opened = app };
+        unasked.Show();
+        Wait(0.25);
+        Check(Part<FrameworkElement>(unasked, "Busy").IsVisible && !waited && pc.Setup.Installed == "2.0.0", "an update from within the app waits for the app to close");
+        Shoot(unasked, work, "s13-unasked");
+        for (var i = 0; i < 100 && unasked.IsVisible; i++) Wait(0.1);
+        Same($"3.0.0|{pc.Setup.App}|False", $"{pc.Setup.Installed}|{opened}|{unasked.IsVisible}", "then installs and opens it by itself");
+        Same(onDesktop, pc.Setup.IsOnDesktop, "and leaves the desktop as it was");
+
+        update = Open(First(), "3.0.0");
         update.Pick = _ => apps;
         Press(update, "Change");
         Same("Move|Cancel", Page(update), "an installed app can move to another folder");

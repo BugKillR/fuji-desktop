@@ -23,6 +23,12 @@ public partial class App : Application
         var window = new MainWindow(data);
         MainWindow = window;
         window.Show();
+        if (Updater.IsInstalled(AppContext.BaseDirectory))
+        {
+            var updater = new Updater(typeof(App).Assembly.GetName().Version!);
+            _ = Task.Run(updater.ClearLeftovers);
+            _ = window.WatchForUpdates(updater);
+        }
         if (Option("--folder") is string folder) window.OpenFolder(folder);
     }
 }

@@ -49,7 +49,10 @@ public partial class App : Application
             catch (Exception) { Shutdown(1); }
             return;
         }
-        new SetupWindow(installation, package, version).Show();
+        // The app started this to update itself. It is about to close, and is opened again afterwards.
+        var update = Array.IndexOf(e.Args, "/update");
+        Action? closed = package is not null && update >= 0 && update + 1 < e.Args.Length ? () => WaitFor(e.Args[update + 1]) : null;
+        new SetupWindow(installation, package, version, closed).Show();
     }
 
     private static bool RunCopy(string folder, string[] args)
@@ -69,10 +72,10 @@ public partial class App : Application
         catch (Exception) { return false; }
     }
 
-    /// <summary>Until the first uninstaller has ended, it can't be deleted.</summary>
+    /// <summary>A program can't be deleted or replaced until it has ended.</summary>
     private static void WaitFor(string id)
     {
-        try { using var first = Process.GetProcessById(int.Parse(id)); first.WaitForExit(10000); }
+        try { using var first = Process.GetProcessById(int.Parse(id)); first.WaitForExit(20000); }
         catch (Exception) { }
     }
 }
