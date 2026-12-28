@@ -28,9 +28,10 @@ Windows 11 yüklü bir bilgisayar gerekir. Windows 10'da da çalışması beklen
 1. **[Kurulumu indirin](../../releases/latest/download/FujiDesktopSetup.exe)**. FujiDesktopSetup adında tek bir dosyadır, yaklaşık 69 MB.
 2. Dosyayı tarayıcınızın indirilenler listesinden ya da **İndirilenler** klasöründen açın.
 3. **Install** (kur) düğmesine basıp birkaç saniye bekleyin. Masaüstünde kısayol istemiyorsanız önce kutudaki işareti kaldırın.
+   Önerilen klasör çoğu kişi için uygundur. Başka bir yere, örneğin başka bir diske kurmak isterseniz önce **Change** (değiştir) düğmesine basın.
 4. **Open Fuji Desktop** (Fuji Desktop'ı aç) düğmesine basın.
 
-<img src="docs/setup.png" width="49%" alt="Kurulumun ilk sayfası, masaüstü kısayolu kutusu ve kurma düğmesiyle"> <img src="docs/setup-done.png" width="49%" alt="Son sayfa, uygulamayı açma düğmesiyle">
+<img src="docs/setup.png" width="49%" alt="Kurulumun ilk sayfası, kurulacak klasör, masaüstü kısayolu kutusu ve kurma düğmesiyle"> <img src="docs/setup-done.png" width="49%" alt="Son sayfa, uygulamayı açma düğmesiyle">
 
 Hepsi bu. Ayrıca indirmeniz ya da ayarlamanız gereken bir şey yok.
 
@@ -43,11 +44,13 @@ Yalnızca bu sayfadan indirdiyseniz devam edin.
 | --- | --- |
 | Edge, dosyanın genellikle indirilmediğini söylüyor | İndirilenler listesinde dosyanın üzerine gelip **…** düğmesine, ardından **Sakla**, **Daha fazla göster** ve **Yine de sakla**'ya basın |
 | Mavi bir pencerede "Windows kişisel bilgisayarınızı korudu" yazıyor | **Ek bilgi**'ye, ardından **Yine de çalıştır**'a basın |
+| Kurulumda "Windows doesn't allow installing in that folder" yazıyor | Program Files gibi bazı klasörler Windows'a aittir. Başka bir klasör seçin ya da **Reset** ile önerilene dönün |
 | Windows, Akıllı Uygulama Denetimi'nin (Smart App Control) uygulamayı engellediğini söylüyor | Windows burada istisna tanımıyor, bu yüzden uygulama şimdilik bu bilgisayara kurulamaz |
 
 ### Daha sonra
 
-- **Güncellemek için** [kurulumu yeniden indirip](../../releases/latest/download/FujiDesktopSetup.exe) açın. Ayarlarınız ve aktarma geçmişiniz kalır.
+- **Güncellemek için** [kurulumu yeniden indirip](../../releases/latest/download/FujiDesktopSetup.exe) açın. Uygulamayı nereye kurduysanız orada bulur. Ayarlarınız ve aktarma geçmişiniz kalır.
+- **Başka bir klasöre taşımak için** kurulumu açın, **Change** ile klasörü seçip **Move** (taşı) düğmesine basın.
 - **Kaldırmak için** Windows'ta **Ayarlar > Uygulamalar > Yüklü uygulamalar** sayfasını açıp Fuji Desktop'ı bulun. Fotoğraf ve
   videolarınız kalır.
 - **Bir video oynamazsa** Microsoft Store'dan *HEVC Video Uzantıları*'nı kurun. Windows bunu yeni kameraların videoları için ister.
