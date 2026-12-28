@@ -76,8 +76,8 @@ Good to know:
 
 ![A photo in the large view](docs/preview.png)
 
-- **Look:** double-click a shot to open it large. Double-click the photo to zoom in on that spot and again to zoom out.
-  Drag to look around, or to slide to the next shot when you aren't zoomed in.
+- **Look:** double-click a shot to open it large. Roll the mouse wheel to zoom in and out where the mouse points,
+  or double-click the photo to zoom in on that spot and again to zoom out. Drag to look around, or to slide to the next shot when you aren't zoomed in.
 - **Close:** use the ✕, press Esc, or click the black area beside the photo.
 - **Choose:** tick shots one by one, or use **Select day**, **Unselect day** and **Select all not imported**.
 - **Import:** press **Import**. The queue and progress are at the bottom left.
@@ -93,6 +93,7 @@ Files go to `Pictures\Fuji Desktop`, or to a folder you choose with **Change**. 
 | Arrow keys | Move between shots |
 | Space | Select or unselect, or play a video in the large view |
 | Enter | Open or close the large view |
+| Mouse wheel | Zoom in and out in the large view |
 | Double click | Open the large view, then zoom in and out |
 | Esc, Alt+Left, or the mouse's back button | Close the large view |
 | Drag, or swipe with two fingers | Next or previous shot in the large view |
