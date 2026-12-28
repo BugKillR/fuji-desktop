@@ -81,8 +81,8 @@ Bilmekte fayda var:
 
 ![Büyük görünümde bir fotoğraf](docs/preview.png)
 
-- **Bakma:** Bir kareye çift tıklayınca büyük açılır. Fotoğrafa çift tıklayınca o noktaya yaklaşır, bir daha çift
-  tıklayınca uzaklaşır. Yakınken sürükleyerek fotoğrafta gezersiniz, uzakken sürükleyerek sonraki kareye geçersiniz.
+- **Bakma:** Bir kareye çift tıklayınca büyük açılır. Fare tekerleğini çevirince imlecin olduğu noktaya
+  yaklaşır ya da oradan uzaklaşır. Fotoğrafa çift tıklayınca o noktaya yaklaşır, bir daha çift tıklayınca uzaklaşır. Yakınken sürükleyerek fotoğrafta gezersiniz, uzakken sürükleyerek sonraki kareye geçersiniz.
 - **Kapatma:** ✕ düğmesine ya da Esc'e basın veya fotoğrafın yanındaki siyah alana tıklayın.
 - **Seçme:** Kareleri tek tek işaretleyin ya da **Select day**, **Unselect day** ve **Select all not imported** düğmelerini kullanın.
 - **Aktarma:** **Import** düğmesine basın. Sıra ve ilerleme sol alttadır.
@@ -99,6 +99,7 @@ hiçbir zaman yazılmaz.
 | Ok tuşları | Kareler arasında gezer |
 | Boşluk | Seçer ya da seçimi kaldırır; büyük görünümde videoyu oynatır |
 | Enter | Büyük görünümü açar ya da kapatır |
+| Fare tekerleği | Büyük görünümde yakınlaştırır ve uzaklaştırır |
 | Çift tıklama | Büyük görünümü açar, orada yakınlaştırır ve uzaklaştırır |
 | Esc, Alt+Sol ya da farenin geri tuşu | Büyük görünümü kapatır |
 | Sürükleme ya da iki parmakla kaydırma | Büyük görünümde sonraki veya önceki kareye geçer |
