@@ -391,7 +391,7 @@ public partial class MainWindow : Window
         return null;
     }
 
-    public void FocusSheet() => Sheet.Focus();
+    public void FocusSheet() { if (!IsUpdateShown) Sheet.Focus(); }
 
     // ---- Thumbnails and details ----
 
@@ -570,6 +570,7 @@ public partial class MainWindow : Window
 
     private void OnKey(object sender, KeyEventArgs e)
     {
+        if (IsUpdateShown) { OnUpdateKey(e); return; }
         if (e.Key == Key.Escape && IsLarge) { CloseLarge(); e.Handled = true; return; }
         if (!Sheet.IsKeyboardFocusWithin || _current is null) return;
         if (e.Key == Key.A && Keyboard.Modifiers == ModifierKeys.Control) { SelectAll(_visible); e.Handled = true; return; }
@@ -733,6 +734,7 @@ public partial class MainWindow : Window
         }
 
         var cancel = _import = CancellationTokenSource.CreateLinkedTokenSource(session.Closing.Token);
+        ExplainUpdateButton();
         long done = 0, before = 0;
         var queue = new ImportQueue(files.Select(item => item.File).ToList());
         var meter = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
@@ -797,6 +799,7 @@ public partial class MainWindow : Window
 
         var stopped = cancel.IsCancellationRequested;
         _import = null;
+        ExplainUpdateButton();
         var summary = $"{(stopped ? "Stopped. " : "")}Imported {Count(copied, "file")}.";
         if (already > 0) summary += $" {Count(already, "file")} already there.";
         if (failed.Count > 0)

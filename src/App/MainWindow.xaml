@@ -24,6 +24,7 @@
     </DataTemplate>
   </Window.Resources>
 
+  <Grid>
   <DockPanel>
     <!-- Side bar. Narrow windows only show its icons. -->
     <Border x:Name="SideBar" DockPanel.Dock="Left" Width="248" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
@@ -72,6 +73,15 @@
             <TextBlock Text="In a folder for each day" FontSize="12" Foreground="{StaticResource Faint}" Margin="0,3,6,0"/>
           </StackPanel>
         </Border>
+
+        <!-- A new version that is waiting -->
+        <Button x:Name="UpdateButton" DockPanel.Dock="Bottom" Style="{StaticResource NavButton}" Background="{StaticResource Control}" Foreground="White"
+                Tag="{StaticResource UpdateIcon}" Margin="12,12,11,0" Click="OnUpdate" Visibility="Collapsed" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="New update">
+          <DockPanel>
+            <TextBlock x:Name="UpdateVersion" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Quiet}" VerticalAlignment="Center"/>
+            <TextBlock Text="New update" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Button>
 
         <!-- What is being imported now, and what comes next -->
         <Border x:Name="QueueCard" DockPanel.Dock="Bottom" Margin="12,0" Padding="14,10,14,12" CornerRadius="6" Visibility="Collapsed"
@@ -268,4 +278,29 @@
 
     </Grid>
   </DockPanel>
+
+  <!-- The offer to update, on top of everything -->
+  <Grid x:Name="UpdatePage" Background="#D90A0A0A" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained">
+    <Border Width="600" Height="340" Background="{StaticResource Panel}" BorderBrush="{StaticResource StrongLine}" BorderThickness="1" CornerRadius="6">
+      <Grid>
+        <Grid.Clip><RectangleGeometry Rect="0,0,598,338" RadiusX="5" RadiusY="5"/></Grid.Clip>
+        <!-- As in the setup, the mountain stands on the bottom edge and runs out of the picture. -->
+        <Image Source="{StaticResource Logo}" Width="340" Height="340" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-76,-72"
+               RenderOptions.BitmapScalingMode="HighQuality"/>
+        <DockPanel Margin="36,30,0,32" Width="310" HorizontalAlignment="Left" LastChildFill="False">
+          <TextBlock x:Name="UpdateHeading" DockPanel.Dock="Top" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap"/>
+          <TextBlock x:Name="UpdateDetail" DockPanel.Dock="Top" Margin="0,12,0,0" FontSize="14" LineHeight="21" Foreground="#A8A8A8" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+            <Button x:Name="UpdateMain" Style="{StaticResource Primary}" MinWidth="108" Click="OnUpdate"/>
+            <Button x:Name="UpdateSide" FontSize="14" MinHeight="38" Padding="18,0" Click="OnUpdateSide"/>
+          </StackPanel>
+          <StackPanel x:Name="UpdateProgress" DockPanel.Dock="Bottom" Margin="0,0,0,20">
+            <TextBlock x:Name="UpdatePercent" FontSize="13" Foreground="{StaticResource Quiet}"/>
+            <ProgressBar x:Name="UpdateMeter" Margin="0,9,0,0" AutomationProperties.Name="Update download"/>
+          </StackPanel>
+        </DockPanel>
+      </Grid>
+    </Border>
+  </Grid>
+  </Grid>
 </Window>
