@@ -14,7 +14,8 @@ public partial class MainWindow
 {
     private const int TiltMessage = 0x020E;
     private const int KeptPreviews = 5;
-    private const double Closer = 3;
+    // How many times larger: a double click, the most there is, and one notch of the mouse wheel.
+    private const double Closer = 3, Closest = 8, Notch = 1.25;
 
     // The newest first. Holds the shots on both sides, so that sliding shows them sharp right away.
     private readonly LinkedList<(Shot Shot, ImageSource Picture, Original? Original)> _previews = [];
@@ -25,8 +26,11 @@ public partial class MainWindow
 
     private int _slide;
     private long _steppedAt;
-    private bool _zoomed;
-    private Point _spotFrom;
+    // Where the photo is heading while it still glides there.
+    private double _size = 1;
+    private Point _spot, _spotFrom;
+    private int _sharpening;
+    private (Shot? Shot, int Width) _sharpened;
     private Point? _holdFrom;
     private bool _dragging;
     private (double At, long Time) _trail;
@@ -37,6 +41,8 @@ public partial class MainWindow
 
     /// <summary>Set in tests, which shouldn't be heard.</summary>
     internal bool MuteFilms { get; set; }
+
+    private bool IsZoomed => _size > 1;
 
     private bool IsLarge => Large.Visibility == Visibility.Visible;
 
@@ -83,7 +89,8 @@ public partial class MainWindow
         InfoPicture.Source = picture;
         // A video that is playing has its own.
         if (_film?.Picture is null) LargePicture.Source = picture;
-        if (_zoomed && _current is not null) _ = Sharpen(_current);
+        _sharpened = default;
+        if (IsZoomed && _current is not null) _ = Sharpen(_current);
     }
 
     private ImageSource? Kept(Shot shot) => _previews.FirstOrDefault(kept => kept.Shot == shot).Picture;
@@ -200,9 +207,8 @@ public partial class MainWindow
 
     private void OnStageWheel(object sender, MouseWheelEventArgs e)
     {
-        if (!_zoomed) return;
-        MoveSpot(new Point(LargeSpot.X, LargeSpot.Y + e.Delta));
         e.Handled = true;
+        Wheel(e.GetPosition(LargeStage), e.Delta);
     }
 
     private void OnStageUp(object sender, MouseButtonEventArgs e)
@@ -215,20 +221,20 @@ public partial class MainWindow
     {
         if (_holdFrom is null) return;
         (_holdFrom, _dragging) = (null, false);
-        if (!_zoomed) GlideHome(LargeAt.X);
+        if (!IsZoomed) GlideHome(LargeAt.X);
     }
 
     internal void TakeHold(Point at)
     {
         StopSlide();
         (_holdFrom, _dragging, _pace, _trail) = (at, false, 0, (at.X, Environment.TickCount64));
-        _spotFrom = new Point(LargeSpot.X, LargeSpot.Y);
+        _spotFrom = _spot;
     }
 
     internal void DragTo(Point at)
     {
         if (_holdFrom is not { } from) return;
-        if (_zoomed)
+        if (IsZoomed)
         {
             // Up close, dragging looks around in the photo and never leaves it.
             if (!_dragging && (at - from).Length < 4) return;
@@ -255,7 +261,7 @@ public partial class MainWindow
         if (_holdFrom is not { } at) return;
         _holdFrom = null;
         if (!_dragging) { ClickAt(at); return; }
-        if (_zoomed) { _dragging = false; return; }
+        if (IsZoomed) { _dragging = false; return; }
         var way = LargeAt.X < 0 ? 1 : -1;
         var flicked = Environment.TickCount64 - _trail.Time < 80 && _pace * way < -0.5;
         if (Beside(way) is not null && (flicked || Math.Abs(LargeAt.X) > LargeStage.ActualWidth * 0.18)) Step(way);
@@ -283,7 +289,7 @@ public partial class MainWindow
         var now = Environment.TickCount64;
         if (now - _tiltAt > 200) (_tilt, _tiltDone) = (0, false);
         _tiltAt = now;
-        if (_zoomed) { MoveSpot(new Point(LargeSpot.X - delta, LargeSpot.Y)); return; }
+        if (IsZoomed) { MoveSpot(new Point(_spot.X - delta, _spot.Y)); return; }
         if (_tiltDone) return;
         _tilt += delta;
         if (Math.Abs(_tilt) < 90) return;
@@ -296,21 +302,39 @@ public partial class MainWindow
     /// <summary>A double click on a photo brings that spot closer, and another one shows the whole photo again.</summary>
     internal void Zoom(Point at)
     {
-        if (_zoomed) { Unzoom(glide: true); return; }
-        if (_current is null || _current.IsVideo || LargePicture.Source is null || !IsOnPicture(at)) return;
-        StopSlide();
-        _zoomed = true;
-        // What is under the mouse stays there.
+        if (IsZoomed) { Unzoom(glide: true); return; }
+        if (CanZoom && IsOnPicture(at)) ZoomTo(Closer, at);
+    }
+
+    /// <summary>Rolling the mouse wheel forward brings the spot under the mouse closer, and rolling it back moves away again.</summary>
+    internal void Wheel(Point at, int delta)
+    {
+        // Not while the photo is being dragged.
+        if (delta == 0 || !CanZoom || _holdFrom is not null) return;
+        // A touchpad sends many small parts of a notch.
+        var size = Math.Min(_size * Math.Pow(Notch, delta / (double)Mouse.MouseWheelDeltaForOneLine), Closest);
+        if (size == _size) return;
+        if (delta < 0 && size < 1.01) Unzoom(glide: true);
+        else ZoomTo(size, at);
+    }
+
+    private bool CanZoom => _current is { IsVideo: false } && LargePicture.Source is not null;
+
+    private void ZoomTo(double size, Point at)
+    {
+        if (!IsZoomed) StopSlide();
+        // What is under the mouse stays there. Next to the photo, that is its closest edge.
         var spot = at - VisualTreeHelper.GetOffset(LargePicture);
-        var to = Within(new Point(spot.X * (1 - Closer), spot.Y * (1 - Closer)));
-        GlideZoom(Closer, to, glide: true);
-        _ = Sharpen(_current);
+        var by = size / _size;
+        var x = Math.Clamp(spot.X, _spot.X, _spot.X + LargePicture.ActualWidth * _size);
+        var y = Math.Clamp(spot.Y, _spot.Y, _spot.Y + LargePicture.ActualHeight * _size);
+        GlideZoom(size, Within(new Point(x + (_spot.X - x) * by, y + (_spot.Y - y) * by), size), glide: true);
+        _ = Sharpen(_current!);
     }
 
     private void Unzoom(bool glide)
     {
-        if (!_zoomed) return;
-        _zoomed = false;
+        if (!IsZoomed) return;
         GlideZoom(1, default, glide);
     }
 
@@ -318,27 +342,35 @@ public partial class MainWindow
     private async Task Sharpen(Shot shot)
     {
         if (_previews.FirstOrDefault(kept => kept.Shot == shot).Original is not { } original) return;
-        var width = (int)Math.Ceiling(Math.Max(LargePicture.ActualWidth, LargePicture.ActualHeight) * Closer * VisualTreeHelper.GetDpi(this).DpiScaleX);
+        // The wheel comes closer in many steps, and only the last one counts.
+        var request = ++_sharpening;
+        await Task.Delay(150);
+        if (request != _sharpening || shot != _current || !IsZoomed) return;
+        var width = (int)Math.Ceiling(Math.Max(LargePicture.ActualWidth, LargePicture.ActualHeight) * _size * VisualTreeHelper.GetDpi(this).DpiScaleX);
+        if (_sharpened.Shot == shot && _sharpened.Width >= width) return;
         if (LargePicture.Source is BitmapSource shown && Math.Max(shown.PixelWidth, shown.PixelHeight) >= width) return;
         var sharp = await Task.Run(() => original.Decode(width));
-        if (sharp is not null && shot == _current && _zoomed) LargePicture.Source = sharp;
+        if (sharp is null || request != _sharpening || shot != _current || !IsZoomed) return;
+        LargePicture.Source = sharp;
+        _sharpened = (shot, width);
     }
 
     /// <summary>Keeps the enlarged photo filling the view, or in its middle where it is smaller than that.</summary>
-    private Point Within(Point spot)
+    private Point Within(Point spot, double size)
     {
         var from = VisualTreeHelper.GetOffset(LargePicture);
         static double Side(double at, double from, double size, double view) =>
             size <= view ? (view - size) / 2 - from : Math.Clamp(at, view - size - from, -from);
         return new Point(
-            Side(spot.X, from.X, LargePicture.ActualWidth * Closer, LargeStage.ActualWidth),
-            Side(spot.Y, from.Y, LargePicture.ActualHeight * Closer, LargeStage.ActualHeight));
+            Side(spot.X, from.X, LargePicture.ActualWidth * size, LargeStage.ActualWidth),
+            Side(spot.Y, from.Y, LargePicture.ActualHeight * size, LargeStage.ActualHeight));
     }
 
-    private void MoveSpot(Point spot) => GlideZoom(Closer, Within(spot), glide: false);
+    private void MoveSpot(Point spot) => GlideZoom(_size, Within(spot, _size), glide: false);
 
     private void GlideZoom(double size, Point spot, bool glide)
     {
+        (_size, _spot) = (size, spot);
         foreach (var (part, property, to) in new (Animatable, DependencyProperty, double)[]
         {
             (LargeSize, ScaleTransform.ScaleXProperty, size), (LargeSize, ScaleTransform.ScaleYProperty, size),

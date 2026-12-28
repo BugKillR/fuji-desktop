@@ -233,6 +233,44 @@ static partial class Program
         window.Zoom(new Point(whole.X + 30, whole.Y - 20));
         Wait(0.4);
         Check(Math.Abs(Where().Width - whole.Width) < 0.5, "a double click beside the photo doesn't zoom");
+
+        // The mouse wheel.
+        window.Wheel(spot, -120);
+        Wait(0.4);
+        Check(Math.Abs(Where().Width - whole.Width) < 0.5, "the wheel never makes the photo smaller than the view");
+        window.Wheel(spot, 120);
+        Wait(0.4);
+        Check(Math.Abs(Where().Width / whole.Width - 1.25) < 0.01, $"one notch comes a little closer: {Where().Width / whole.Width:0.00}");
+        for (var i = 0; i < 3; i++) window.Wheel(spot, 120);
+        Wait(0.1);
+        Check(Math.Abs(Across(spot) - 0.7) < 0.01, $"what is under the mouse stays there while it rolls: {Across(spot):0.000}");
+        Wait(0.5);
+        Check(Math.Abs(Where().Width / whole.Width - Math.Pow(1.25, 4)) < 0.01 && Math.Abs(Across(spot) - 0.7) < 0.01, $"quick notches add up: {Where().Width / whole.Width:0.00}");
+        Shoot(window, work, "10-wheel");
+        for (var i = 0; i < 4; i++) window.Wheel(spot, -120);
+        Wait(0.5);
+        Check(Math.Abs(Where().Width - whole.Width) < 0.5 && Math.Abs(Where().X - whole.X) < 0.5, "as many back show all of it again");
+        for (var i = 0; i < 40; i++) window.Wheel(spot, 3);
+        Wait(0.4);
+        Check(Math.Abs(Where().Width / whole.Width - 1.25) < 0.01, "the small steps of a touchpad add up too");
+        for (var i = 0; i < 30; i++) window.Wheel(spot, 120);
+        Wait(0.6);
+        Check(Math.Abs(Where().Width / whole.Width - 8) < 0.01, $"it ends at eight times: {Where().Width / whole.Width:0.00}");
+        var under = Across(spot);
+        window.TakeHold(new Point(500, 300));
+        window.DragTo(new Point(440, 280));
+        window.Wheel(spot, -120);
+        window.LetGoOfPicture();
+        Check(Math.Abs(Where().Width / whole.Width - 8) < 0.01 && Math.Abs(Across(new Point(spot.X - 60, spot.Y - 20)) - under) < 0.001, $"dragging works there, and the wheel waits for it: {under:0.000}");
+        window.Zoom(spot);
+        Wait(0.5);
+        Check(Math.Abs(Where().Width - whole.Width) < 0.5, "a double click shows all of it from any size");
+        stage0.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, 120) { RoutedEvent = UIElement.MouseWheelEvent });
+        Wait(0.4);
+        Check(Math.Abs(Where().Width / whole.Width - 1.25) < 0.01, "a real turn of the wheel arrives");
+        window.Zoom(spot);
+        Wait(0.5);
+
         window.Zoom(spot);
         Click("NextButton");
         Wait(0.5);
@@ -240,6 +278,9 @@ static partial class Program
         window.Zoom(new Point(stage0.ActualWidth / 2, stage0.ActualHeight / 2));
         Wait(0.4);
         Check(Where().Width <= stage0.ActualWidth, "a video isn't enlarged");
+        window.Wheel(new Point(stage0.ActualWidth / 2, stage0.ActualHeight / 2), 120);
+        Wait(0.4);
+        Check(Where().Width <= stage0.ActualWidth, "not by the wheel either");
         window.CloseLarge();
         var original = new Original(Samples.Picture(5, 1500, 1000), 0, Samples.Picture(5, 1500, 1000).Length, 1);
         Same(1200, ((BitmapSource)original.Decode(1200)!).PixelWidth, "a photo is read again in the detail that is needed");
