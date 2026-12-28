@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- One number for the app and its setup. -->
-    <Version>0.4.11</Version>
+    <Version>0.4.12</Version>
     <Product>Fuji Desktop</Product>
   </PropertyGroup>
 </Project>
