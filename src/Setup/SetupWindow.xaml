@@ -44,6 +44,17 @@
                    AutomationProperties.LiveSetting="Polite"/>
       </StackPanel>
       <StackPanel Grid.Row="1">
+        <DockPanel x:Name="Place" Margin="0,0,0,20">
+          <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center">
+            <Button x:Name="Change" Content="Change" Click="OnChange" AutomationProperties.Name="Change where the app is installed"/>
+            <Button x:Name="Reset" Content="Reset" Style="{StaticResource Ghost}" Margin="0,4,0,0" Click="OnReset"
+                    AutomationProperties.Name="Go back to the first folder"/>
+          </StackPanel>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="PlaceLabel" FontSize="13" Foreground="{StaticResource Quiet}"/>
+            <TextBlock x:Name="PlacePath" Margin="0,3,0,0" FontSize="13" LineHeight="18" MaxHeight="36" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+        </DockPanel>
         <CheckBox x:Name="Option" Margin="0,0,0,22" HorizontalAlignment="Left"/>
         <StackPanel x:Name="Busy" Visibility="Collapsed">
           <TextBlock x:Name="Doing" Margin="0,0,0,12" Foreground="{StaticResource Quiet}"/>
